@@ -128,7 +128,8 @@ public class IdentityTrackViewBuilder : SingleArgumentExpressionBuilder
     }
 
     // Looks for members of a kind through the tuples and timestamped values that Zip, CombineLatest,
-    // WithLatestFrom and the Harp timestamps build, in order, without descending into other types.
+    // WithLatestFrom and the Harp timestamps build, and the contours of camera views, in order, without
+    // descending into other types.
     static void Discover(Expression expression, Func<Type, bool> match, List<Expression> members, int depth)
     {
         var type = expression.Type;
@@ -137,7 +138,13 @@ public class IdentityTrackViewBuilder : SingleArgumentExpressionBuilder
             members.Add(expression);
             return;
         }
-        if (depth >= 8 || !type.IsGenericType) return;
+        if (depth >= 8) return;
+        if (typeof(CameraView).IsAssignableFrom(type))
+        {
+            Discover(Expression.Property(expression, "Contours"), match, members, depth + 1);
+            return;
+        }
+        if (!type.IsGenericType) return;
 
         var definition = type.GetGenericTypeDefinition();
         if (definition.FullName.StartsWith("System.Tuple`", StringComparison.Ordinal))

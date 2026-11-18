@@ -7,7 +7,7 @@ using System.Linq;
 using System.Reactive.Linq;
 
 // One track of one frame, with the columns of the replay tool's tracks.csv, so CsvWriter can log the
-// tracker and the log can be compared with the replay.
+// tracker and the log can be compared with the replay, followed by the pose TrackHeadTail adds.
 public class IdentityTrackRow
 {
     public long Frame { get; set; }
@@ -39,6 +39,20 @@ public class IdentityTrackRow
     public int Votes { get; set; }
 
     public int Epoch { get; set; }
+
+    public double HeadX { get; set; }
+
+    public double HeadY { get; set; }
+
+    public double TailX { get; set; }
+
+    public double TailY { get; set; }
+
+    public double Heading { get; set; }
+
+    public double BodyLength { get; set; }
+
+    public double Height { get; set; }
 }
 
 [Combinator]
@@ -82,7 +96,14 @@ public class IdentityTrackRows
                     VelocityY = t.VelocityY,
                     Cameras = string.Join(";", t.Cameras.Select(c => c.ToString(CultureInfo.InvariantCulture)).ToArray()),
                     Votes = t.Votes,
-                    Epoch = tracks.Epoch
+                    Epoch = tracks.Epoch,
+                    HeadX = t.HeadX,
+                    HeadY = t.HeadY,
+                    TailX = t.TailX,
+                    TailY = t.TailY,
+                    Heading = t.Heading,
+                    BodyLength = t.BodyLength,
+                    Height = t.Height
                 }).ToList();
             });
         });

@@ -1,5 +1,6 @@
 using Bonsai;
 using Bonsai.MultiAnimalTracking;
+using OpenCV.Net;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -28,6 +29,19 @@ public class IdentityTrack
         Y = double.NaN;
         PositionUncertainty = double.NaN;
         Cameras = new int[0];
+        HeadX = double.NaN;
+        HeadY = double.NaN;
+        TailX = double.NaN;
+        TailY = double.NaN;
+        HeadVelocityX = double.NaN;
+        HeadVelocityY = double.NaN;
+        TailVelocityX = double.NaN;
+        TailVelocityY = double.NaN;
+        Heading = double.NaN;
+        AngularVelocity = double.NaN;
+        BodyLength = double.NaN;
+        Height = double.NaN;
+        HeightUncertainty = double.NaN;
     }
 
     public int TrackId { get; set; }
@@ -57,6 +71,57 @@ public class IdentityTrack
     public int Votes { get; set; }
 
     public double LostSeconds { get; set; }
+
+    // The pose, filled by TrackHeadTail and NaN without it. Positions are on the floor under the body and
+    // velocities per second. Heading and AngularVelocity turn counter-clockwise on an image whose Y points
+    // down, as HeadTailVelocity measures them: the heading is atan2(-dy, dx) from tail to head.
+
+    public double HeadX { get; set; }
+
+    public double HeadY { get; set; }
+
+    public double TailX { get; set; }
+
+    public double TailY { get; set; }
+
+    public double HeadVelocityX { get; set; }
+
+    public double HeadVelocityY { get; set; }
+
+    public double TailVelocityX { get; set; }
+
+    public double TailVelocityY { get; set; }
+
+    public double Heading { get; set; }
+
+    public double AngularVelocity { get; set; }
+
+    public double BodyLength { get; set; }
+
+    public double Height { get; set; }
+
+    public double HeightUncertainty { get; set; }
+
+    /// <summary>Gets the pose in the form HeadTailVelocity gives it, for its loggers and zones.</summary>
+    public HeadTail HeadTail
+    {
+        get
+        {
+            return new HeadTail
+            {
+                Head = new Point2f((float)HeadX, (float)HeadY),
+                Tail = new Point2f((float)TailX, (float)TailY),
+                Heading = Heading,
+                Centroid = new Point2f((float)X, (float)Y),
+                Velocity = new Point2f((float)VelocityX, (float)VelocityY)
+            };
+        }
+    }
+
+    internal IdentityTrack Copy()
+    {
+        return (IdentityTrack)MemberwiseClone();
+    }
 
     public override string ToString()
     {

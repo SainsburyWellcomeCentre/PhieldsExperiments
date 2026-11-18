@@ -47,6 +47,7 @@ public class IdentityTrackVisualizer : IplImageVisualizer
         ShowUnassigned = true;
         ShowContours = true;
         MergeContours = true;
+        ShowPose = true;
         ShowLabels = true;
         ShowTable = true;
     }
@@ -65,6 +66,9 @@ public class IdentityTrackVisualizer : IplImageVisualizer
 
     /// <summary>Gets or sets whether the overlapping contours of one identity are drawn as one outline.</summary>
     public bool MergeContours { get; set; }
+
+    /// <summary>Gets or sets whether the head and tail of tracks that have them are drawn.</summary>
+    public bool ShowPose { get; set; }
 
     /// <summary>Gets or sets whether each identity's name and confidence are drawn.</summary>
     public bool ShowLabels { get; set; }
@@ -128,6 +132,7 @@ public class IdentityTrackVisualizer : IplImageVisualizer
             renderer.FontScale = Math.Max(0.3, 0.5 * pixelsPerPoint);
             renderer.DrawUnassigned = ShowUnassigned;
             renderer.DrawLabels = ShowLabels;
+            renderer.DrawPose = ShowPose;
             scene.Draw(image, contours, tracks, renderer, history, scale, displayScale, matchDistance, thickness, MergeContours);
             if (table.Visible) table.SetTracks(tracks, history);
         }
@@ -165,6 +170,7 @@ public class IdentityTrackVisualizer : IplImageVisualizer
             Toggle("Unassigned", ShowUnassigned, value => ShowUnassigned = value),
             Toggle("Contours", ShowContours, value => ShowContours = value),
             Toggle("Merge", MergeContours, value => MergeContours = value),
+            Toggle("Head/tail", ShowPose, value => ShowPose = value),
             Toggle("Labels", ShowLabels, value => ShowLabels = value),
             Toggle("Table", ShowTable, value => { ShowTable = value; table.Visible = value; }),
             clear

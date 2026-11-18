@@ -1385,16 +1385,16 @@
                   <Expression xsi:type="rx:PublishSubject" TypeArguments="harp:Timestamped(p5:IplImage)">
                     <rx:Name>cam0</rx:Name>
                   </Expression>
-                  <Expression xsi:type="rx:PublishSubject" TypeArguments="sys:Tuple(harp:Timestamped(p5:IplImage),harp:Timestamped(sys:Tuple(p6:ViewObservationCollection,cv:Contours)))">
+                  <Expression xsi:type="rx:PublishSubject" TypeArguments="sys:Tuple(harp:Timestamped(p5:IplImage),harp:Timestamped(p7:CameraView))">
                     <rx:Name>cam1</rx:Name>
                   </Expression>
-                  <Expression xsi:type="rx:PublishSubject" TypeArguments="sys:Tuple(harp:Timestamped(p5:IplImage),harp:Timestamped(sys:Tuple(p6:ViewObservationCollection,cv:Contours)))">
+                  <Expression xsi:type="rx:PublishSubject" TypeArguments="sys:Tuple(harp:Timestamped(p5:IplImage),harp:Timestamped(p7:CameraView))">
                     <rx:Name>cam2</rx:Name>
                   </Expression>
-                  <Expression xsi:type="rx:PublishSubject" TypeArguments="sys:Tuple(harp:Timestamped(p5:IplImage),harp:Timestamped(sys:Tuple(p6:ViewObservationCollection,cv:Contours)))">
+                  <Expression xsi:type="rx:PublishSubject" TypeArguments="sys:Tuple(harp:Timestamped(p5:IplImage),harp:Timestamped(p7:CameraView))">
                     <rx:Name>cam3</rx:Name>
                   </Expression>
-                  <Expression xsi:type="rx:PublishSubject" TypeArguments="sys:Tuple(harp:Timestamped(p5:IplImage),harp:Timestamped(sys:Tuple(p6:ViewObservationCollection,cv:Contours)))">
+                  <Expression xsi:type="rx:PublishSubject" TypeArguments="sys:Tuple(harp:Timestamped(p5:IplImage),harp:Timestamped(p7:CameraView))">
                     <rx:Name>cam4</rx:Name>
                   </Expression>
                   <Expression xsi:type="Disable">
@@ -2236,25 +2236,25 @@
                     <Name>cam1</Name>
                   </Expression>
                   <Expression xsi:type="MemberSelector">
-                    <Selector>Item2.Value.Item1</Selector>
+                    <Selector>Item2.Value.Observations</Selector>
                   </Expression>
                   <Expression xsi:type="SubscribeSubject">
                     <Name>cam2</Name>
                   </Expression>
                   <Expression xsi:type="MemberSelector">
-                    <Selector>Item2.Value.Item1</Selector>
+                    <Selector>Item2.Value.Observations</Selector>
                   </Expression>
                   <Expression xsi:type="SubscribeSubject">
                     <Name>cam3</Name>
                   </Expression>
                   <Expression xsi:type="MemberSelector">
-                    <Selector>Item2.Value.Item1</Selector>
+                    <Selector>Item2.Value.Observations</Selector>
                   </Expression>
                   <Expression xsi:type="SubscribeSubject">
                     <Name>cam4</Name>
                   </Expression>
                   <Expression xsi:type="MemberSelector">
-                    <Selector>Item2.Value.Item1</Selector>
+                    <Selector>Item2.Value.Observations</Selector>
                   </Expression>
                   <Expression xsi:type="Combinator">
                     <Combinator xsi:type="rx:Zip" />
@@ -2330,25 +2330,25 @@
                     <Name>cam1</Name>
                   </Expression>
                   <Expression xsi:type="MemberSelector">
-                    <Selector>Item2.Value.Item2</Selector>
+                    <Selector>Item2.Value</Selector>
                   </Expression>
                   <Expression xsi:type="SubscribeSubject">
                     <Name>cam2</Name>
                   </Expression>
                   <Expression xsi:type="MemberSelector">
-                    <Selector>Item2.Value.Item2</Selector>
+                    <Selector>Item2.Value</Selector>
                   </Expression>
                   <Expression xsi:type="SubscribeSubject">
                     <Name>cam3</Name>
                   </Expression>
                   <Expression xsi:type="MemberSelector">
-                    <Selector>Item2.Value.Item2</Selector>
+                    <Selector>Item2.Value</Selector>
                   </Expression>
                   <Expression xsi:type="SubscribeSubject">
                     <Name>cam4</Name>
                   </Expression>
                   <Expression xsi:type="MemberSelector">
-                    <Selector>Item2.Value.Item2</Selector>
+                    <Selector>Item2.Value</Selector>
                   </Expression>
                   <Expression xsi:type="Combinator">
                     <Combinator xsi:type="rx:Zip" />
@@ -2400,6 +2400,31 @@
                   </Expression>
                   <Expression xsi:type="MemberSelector">
                     <Selector>State</Selector>
+                  </Expression>
+                  <Expression xsi:type="Combinator">
+                    <Combinator xsi:type="rx:Zip" />
+                  </Expression>
+                  <Expression xsi:type="Combinator">
+                    <Combinator xsi:type="p7:TrackHeadTail">
+                      <p7:ProjectionHeight>0</p7:ProjectionHeight>
+                      <p7:InitialHeight>20</p7:InitialHeight>
+                      <p7:MaximumHeight>80</p7:MaximumHeight>
+                      <p7:AccelerationNoise>2000</p7:AccelerationNoise>
+                      <p7:AngularAccelerationNoise>40</p7:AngularAccelerationNoise>
+                      <p7:LengthNoise>10</p7:LengthNoise>
+                      <p7:AsymmetryNoise>5</p7:AsymmetryNoise>
+                      <p7:HeightNoise>5</p7:HeightNoise>
+                      <p7:CentroidNoise>8</p7:CentroidNoise>
+                      <p7:EndNoise>15</p7:EndNoise>
+                      <p7:AnchorNoise>30</p7:AnchorNoise>
+                      <p7:AssociationDistance>80</p7:AssociationDistance>
+                      <p7:MinimumElongation>1.5</p7:MinimumElongation>
+                      <p7:ResetDistance>150</p7:ResetDistance>
+                      <p7:HeadingSpeed>60</p7:HeadingSpeed>
+                      <p7:HeadingNoise>0.35</p7:HeadingNoise>
+                      <p7:FlipDistance>40</p7:FlipDistance>
+                      <p7:FrameRate>20</p7:FrameRate>
+                    </Combinator>
                   </Expression>
                 </Nodes>
                 <Edges>
@@ -2454,9 +2479,8 @@
                   <Edge From="45" To="46" Label="Source4" />
                   <Edge From="46" To="47" Label="Source1" />
                   <Edge From="47" To="48" Label="Source1" />
-                  <Edge From="48" To="58" Label="Source1" />
-                  <Edge From="48" To="71" Label="Source2" />
                   <Edge From="48" To="74" Label="Source1" />
+                  <Edge From="48" To="76" Label="Source1" />
                   <Edge From="49" To="50" Label="Source1" />
                   <Edge From="50" To="57" Label="Source1" />
                   <Edge From="51" To="52" Label="Source1" />
@@ -2476,11 +2500,15 @@
                   <Edge From="65" To="66" Label="Source1" />
                   <Edge From="66" To="67" Label="Source4" />
                   <Edge From="67" To="68" Label="Source2" />
+                  <Edge From="67" To="76" Label="Source2" />
                   <Edge From="68" To="69" Label="Source1" />
                   <Edge From="70" To="71" Label="Source1" />
                   <Edge From="71" To="72" Label="Source1" />
                   <Edge From="72" To="73" Label="Source1" />
                   <Edge From="74" To="75" Label="Source1" />
+                  <Edge From="76" To="77" Label="Source1" />
+                  <Edge From="77" To="58" Label="Source1" />
+                  <Edge From="77" To="71" Label="Source2" />
                 </Edges>
               </Workflow>
             </Expression>

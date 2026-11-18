@@ -43,6 +43,7 @@ class IdentityTrackRenderer
         FontScale = 1.5;
         DrawUnassigned = true;
         DrawLabels = true;
+        DrawPose = true;
     }
 
     public int TrailLength { get; set; }
@@ -58,6 +59,8 @@ class IdentityTrackRenderer
     public bool DrawUnassigned { get; set; }
 
     public bool DrawLabels { get; set; }
+
+    public bool DrawPose { get; set; }
 
     public static Scalar IdentityColor(int identity)
     {
@@ -121,6 +124,13 @@ class IdentityTrackRenderer
             if (double.IsNaN(track.X) || track.IdentityIndex < 0 && !DrawUnassigned) continue;
             var centre = ToPoint(track.X, track.Y);
             var color = IdentityColor(track.IdentityIndex);
+            if (DrawPose && track.State != TrackState.Lost && !double.IsNaN(track.HeadX))
+            {
+                // The body axis from tail to head, with a dot on the head.
+                var head = ToPoint(track.HeadX, track.HeadY);
+                CV.Line(image, ToPoint(track.TailX, track.TailY), head, color, thickness, LineFlags.AntiAliased, 0);
+                CV.Circle(image, head, Math.Max(2, thickness + 1), color, -1, LineFlags.AntiAliased, 0);
+            }
             if (track.IdentityIndex < 0)
             {
                 CV.Circle(image, centre, radius, color, Math.Max(1, thickness / 2), LineFlags.AntiAliased, 0);
