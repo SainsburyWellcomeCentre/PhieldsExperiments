@@ -228,6 +228,23 @@ public class TrackAnimalIdentities
     [Description("The time in seconds a track must have been lost for its votes to be cleared when it is observed again.")]
     public double ForgetAfter { get; set; }
 
+    // One overload per number of cameras, so a Zip of any of them connects: Bonsai's Zip gives a Tuple
+    // for two to seven inputs and a list from eight, and a disabled camera drops out of the Zip.
+    public IObservable<IdentityTrackCollection> Process(IObservable<ViewObservationCollection> source)
+    {
+        return Process(source.Select(view => (IList<ViewObservationCollection>)new[] { view }));
+    }
+
+    public IObservable<IdentityTrackCollection> Process(IObservable<Tuple<ViewObservationCollection, ViewObservationCollection>> source)
+    {
+        return Process(source.Select(views => (IList<ViewObservationCollection>)new[] { views.Item1, views.Item2 }));
+    }
+
+    public IObservable<IdentityTrackCollection> Process(IObservable<Tuple<ViewObservationCollection, ViewObservationCollection, ViewObservationCollection>> source)
+    {
+        return Process(source.Select(views => (IList<ViewObservationCollection>)new[] { views.Item1, views.Item2, views.Item3 }));
+    }
+
     public IObservable<IdentityTrackCollection> Process(IObservable<Tuple<ViewObservationCollection, ViewObservationCollection, ViewObservationCollection, ViewObservationCollection>> source)
     {
         return Process(source.Select(views => (IList<ViewObservationCollection>)new[] { views.Item1, views.Item2, views.Item3, views.Item4 }));
@@ -236,6 +253,16 @@ public class TrackAnimalIdentities
     public IObservable<IdentityTrackCollection> Process(IObservable<Tuple<ViewObservationCollection, ViewObservationCollection, ViewObservationCollection, ViewObservationCollection, ViewObservationCollection>> source)
     {
         return Process(source.Select(views => (IList<ViewObservationCollection>)new[] { views.Item1, views.Item2, views.Item3, views.Item4, views.Item5 }));
+    }
+
+    public IObservable<IdentityTrackCollection> Process(IObservable<Tuple<ViewObservationCollection, ViewObservationCollection, ViewObservationCollection, ViewObservationCollection, ViewObservationCollection, ViewObservationCollection>> source)
+    {
+        return Process(source.Select(views => (IList<ViewObservationCollection>)new[] { views.Item1, views.Item2, views.Item3, views.Item4, views.Item5, views.Item6 }));
+    }
+
+    public IObservable<IdentityTrackCollection> Process(IObservable<Tuple<ViewObservationCollection, ViewObservationCollection, ViewObservationCollection, ViewObservationCollection, ViewObservationCollection, ViewObservationCollection, ViewObservationCollection>> source)
+    {
+        return Process(source.Select(views => (IList<ViewObservationCollection>)new[] { views.Item1, views.Item2, views.Item3, views.Item4, views.Item5, views.Item6, views.Item7 }));
     }
 
     public IObservable<IdentityTrackCollection> Process(IObservable<IList<ViewObservationCollection>> source)
