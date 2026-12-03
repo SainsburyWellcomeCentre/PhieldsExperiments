@@ -45,6 +45,9 @@ public class FilterBlobs
     [Description("The largest ratio of the major to the minor axis length of a blob. Longer, thinner blobs are dropped. Zero disables this test.")]
     public double MaxElongation { get; set; }
 
+    [Description("The area in pixels at or above which a blob is kept whatever its shape. Two animals nose to tail are longer and thinner than one, and animals side by side fill less of their hull, so a blob too large to be one animal is not judged by the shape of one. Zero applies the shape tests to every blob.")]
+    public double KeepArea { get; set; }
+
     static double Cross(Point o, Point a, Point b)
     {
         return (double)(a.X - o.X) * (b.Y - o.Y) - (double)(a.Y - o.Y) * (b.X - o.X);
@@ -121,12 +124,14 @@ public class FilterBlobs
         {
             var minDensity = MinDensity;
             var maxElongation = MaxElongation;
+            var keepArea = KeepArea;
             Seq head = null;
             Seq tail = null;
             for (var contour = input.FirstContour; contour != null; contour = contour.HNext)
             {
                 var points = contour.ToArray<Point>();
-                if (!IsAnimalShaped(contour, points, minDensity, maxElongation)) continue;
+                var large = keepArea > 0 && points.Length >= 3 && Math.Abs(CV.ContourArea(contour)) >= keepArea;
+                if (!large && !IsAnimalShaped(contour, points, minDensity, maxElongation)) continue;
 
                 // copy rather than relink, so the input contours stay intact for other subscribers
                 var output = new Seq(SequenceElementType.Point, contour.Kind, SequenceFlags.Simple, contour.Storage);

@@ -2,7 +2,6 @@
 <WorkflowBuilder Version="2.9.1"
                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
                  xmlns:p1="clr-namespace:;assembly=Extensions"
-                 xmlns:rx="clr-namespace:Bonsai.Reactive;assembly=Bonsai.Core"
                  xmlns="https://bonsai-rx.org/2018/workflow">
   <Workflow>
     <Nodes>
@@ -20,20 +19,20 @@
         <Combinator xsi:type="p1:WarpPerspective">
           <p1:Source>
             <p1:Point2f>
-              <p1:X>1908.675</p1:X>
-              <p1:Y>1618.65308</p1:Y>
+              <p1:X>502.35</p1:X>
+              <p1:Y>403.916748</p1:Y>
             </p1:Point2f>
             <p1:Point2f>
-              <p1:X>1881.9</p1:X>
-              <p1:Y>472.730469</p1:Y>
+              <p1:X>441.15</p1:X>
+              <p1:Y>1668.44006</p1:Y>
             </p1:Point2f>
             <p1:Point2f>
-              <p1:X>501.075</p1:X>
-              <p1:Y>405.411255</p1:Y>
+              <p1:X>1907.4</p1:X>
+              <p1:Y>1619.72644</p1:Y>
             </p1:Point2f>
             <p1:Point2f>
-              <p1:X>439.875</p1:X>
-              <p1:Y>1669.51648</p1:Y>
+              <p1:X>1880.625</p1:X>
+              <p1:Y>470.897919</p1:Y>
             </p1:Point2f>
           </p1:Source>
           <p1:Destination>
@@ -67,21 +66,13 @@
           </p1:Size>
         </Combinator>
       </Expression>
-      <Expression xsi:type="ExternalizedMapping">
-        <Property Name="Name" />
-      </Expression>
-      <Expression xsi:type="rx:BehaviorSubject">
-        <Name>WestImage</Name>
-      </Expression>
       <Expression xsi:type="WorkflowOutput" />
     </Nodes>
     <Edges>
       <Edge From="0" To="3" Label="Source1" />
       <Edge From="1" To="3" Label="Source2" />
       <Edge From="2" To="3" Label="Source3" />
-      <Edge From="3" To="5" Label="Source1" />
-      <Edge From="4" To="5" Label="Source2" />
-      <Edge From="5" To="6" Label="Source1" />
+      <Edge From="3" To="4" Label="Source1" />
     </Edges>
   </Workflow>
 </WorkflowBuilder>

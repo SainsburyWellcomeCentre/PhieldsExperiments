@@ -5,9 +5,10 @@
                  xmlns:p1="clr-namespace:RigConfiguration;assembly=Extensions"
                  xmlns:p2="clr-namespace:;assembly=Extensions"
                  xmlns:p3="clr-namespace:OpenCV.Net;assembly=OpenCV.Net"
-                 xmlns:harp="clr-namespace:Bonsai.Harp;assembly=Bonsai.Harp"
                  xmlns:cv="clr-namespace:Bonsai.Vision;assembly=Bonsai.Vision"
                  xmlns:p4="clr-namespace:Bonsai.MultiAnimalTracking;assembly=Bonsai.MultiAnimalTracking"
+                 xmlns:harp="clr-namespace:Bonsai.Harp;assembly=Bonsai.Harp"
+                 xmlns:sys="clr-namespace:System;assembly=mscorlib"
                  xmlns="https://bonsai-rx.org/2018/workflow">
   <Workflow>
     <Nodes>
@@ -16,17 +17,17 @@
       </Expression>
       <Expression xsi:type="ExternalizedMapping">
         <Property Name="CameraName" />
+        <Property Name="RegistrationCamera" />
         <Property Name="VignetteImageFileName" />
         <Property Name="Source" />
         <Property Name="Destination" />
-        <Property Name="FocalLength" />
-        <Property Name="ImageSize" />
         <Property Name="Size" />
         <Property Name="ThresholdValue" />
         <Property Name="MinArea" />
         <Property Name="MaxArea" />
         <Property Name="MinDensity" />
         <Property Name="MaxElongation" />
+        <Property Name="KeepArea" />
         <Property Name="ModelPath" />
         <Property Name="ExecutionProvider" />
         <Property Name="ThreadCount" />
@@ -38,8 +39,8 @@
         <Property Name="FloorMargin" />
         <Property Name="VoteDistance" />
         <Property Name="RejectClass" />
-        <Property Name="OutputSubject" />
-        <Property Name="RegistrationCamera" />
+        <Property Name="FocalLength" />
+        <Property Name="ImageSize" />
       </Expression>
       <Expression xsi:type="rx:Defer">
         <Workflow>
@@ -108,7 +109,7 @@
             <Expression xsi:type="Combinator">
               <Combinator xsi:type="rx:WithLatestFrom" />
             </Expression>
-            <Expression xsi:type="rx:PublishSubject">
+            <Expression xsi:type="rx:BehaviorSubject">
               <Name>CameraStreams</Name>
             </Expression>
             <Expression xsi:type="SubscribeSubject">
@@ -142,8 +143,8 @@
             <Expression xsi:type="PropertySource" TypeArguments="p2:WarpToWorld,p3:Size">
               <MemberName>Size</MemberName>
               <Value>
-                <Width>0</Width>
-                <Height>0</Height>
+                <Width>3345</Width>
+                <Height>2870</Height>
               </Value>
             </Expression>
             <Expression xsi:type="PropertyMapping">
@@ -155,43 +156,43 @@
               <Combinator xsi:type="p2:WarpToWorld">
                 <p2:Source>
                   <p2:Point2f>
-                    <p2:X>374.85</p2:X>
-                    <p2:Y>736.8046</p2:Y>
+                    <p2:X>58.65</p2:X>
+                    <p2:Y>550.0575</p2:Y>
                   </p2:Point2f>
                   <p2:Point2f>
-                    <p2:X>393.975</p2:X>
-                    <p2:Y>1778.63062</p2:Y>
+                    <p2:X>66.3</p2:X>
+                    <p2:Y>1631.905</p2:Y>
                   </p2:Point2f>
                   <p2:Point2f>
-                    <p2:X>2189.629</p2:X>
-                    <p2:Y>1765.33337</p2:Y>
+                    <p2:X>2204.475</p2:X>
+                    <p2:Y>1613.637</p2:Y>
                   </p2:Point2f>
                   <p2:Point2f>
-                    <p2:X>2202.678</p2:X>
-                    <p2:Y>754.6667</p2:Y>
+                    <p2:X>2203.2</p2:X>
+                    <p2:Y>570.3548</p2:Y>
                   </p2:Point2f>
                 </p2:Source>
                 <p2:Destination>
                   <p2:Point2f>
-                    <p2:X>653.3203</p2:X>
-                    <p2:Y>432.998077</p2:Y>
+                    <p2:X>290</p2:X>
+                    <p2:Y>210</p2:Y>
                   </p2:Point2f>
                   <p2:Point2f>
-                    <p2:X>669</p2:X>
-                    <p2:Y>1682.031</p2:Y>
+                    <p2:X>290</p2:X>
+                    <p2:Y>1490</p2:Y>
                   </p2:Point2f>
                   <p2:Point2f>
-                    <p2:X>2869.38281</p2:X>
-                    <p2:Y>1693.13342</p2:Y>
+                    <p2:X>2871</p2:X>
+                    <p2:Y>1490</p2:Y>
                   </p2:Point2f>
                   <p2:Point2f>
-                    <p2:X>2864.15625</p2:X>
-                    <p2:Y>432.998077</p2:Y>
+                    <p2:X>2871</p2:X>
+                    <p2:Y>210</p2:Y>
                   </p2:Point2f>
                 </p2:Destination>
                 <p2:Size>
-                  <p2:Width>0</p2:Width>
-                  <p2:Height>0</p2:Height>
+                  <p2:Width>3345</p2:Width>
+                  <p2:Height>2870</p2:Height>
                 </p2:Size>
                 <p2:Flags>Linear</p2:Flags>
                 <p2:FillValue>
@@ -201,18 +202,6 @@
                   <p2:Val3>0</p2:Val3>
                 </p2:FillValue>
               </Combinator>
-            </Expression>
-            <Expression xsi:type="SubscribeSubject">
-              <Name>CameraStreams</Name>
-            </Expression>
-            <Expression xsi:type="MemberSelector">
-              <Selector>Item1.Seconds</Selector>
-            </Expression>
-            <Expression xsi:type="Combinator">
-              <Combinator xsi:type="rx:Zip" />
-            </Expression>
-            <Expression xsi:type="Combinator">
-              <Combinator xsi:type="harp:CreateTimestamped" />
             </Expression>
             <Expression xsi:type="SubscribeSubject">
               <Name>CameraStreams</Name>
@@ -271,11 +260,13 @@
             <Expression xsi:type="ExternalizedMapping">
               <Property Name="MinDensity" />
               <Property Name="MaxElongation" />
+              <Property Name="KeepArea" />
             </Expression>
             <Expression xsi:type="Combinator">
               <Combinator xsi:type="p2:FilterBlobs">
                 <p2:MinDensity>0.7</p2:MinDensity>
                 <p2:MaxElongation>5</p2:MaxElongation>
+                <p2:KeepArea>0</p2:KeepArea>
               </Combinator>
             </Expression>
             <Expression xsi:type="MulticastSubject">
@@ -337,43 +328,43 @@
                 <p4:Camera>5</p4:Camera>
                 <p4:Source>
                   <p4:Point2f>
-                    <p4:X>374.85</p4:X>
-                    <p4:Y>736.8046</p4:Y>
+                    <p4:X>58.65</p4:X>
+                    <p4:Y>550.0575</p4:Y>
                   </p4:Point2f>
                   <p4:Point2f>
-                    <p4:X>393.975</p4:X>
-                    <p4:Y>1778.63062</p4:Y>
+                    <p4:X>66.3</p4:X>
+                    <p4:Y>1631.905</p4:Y>
                   </p4:Point2f>
                   <p4:Point2f>
-                    <p4:X>2189.629</p4:X>
-                    <p4:Y>1765.33337</p4:Y>
+                    <p4:X>2204.475</p4:X>
+                    <p4:Y>1613.637</p4:Y>
                   </p4:Point2f>
                   <p4:Point2f>
-                    <p4:X>2202.678</p4:X>
-                    <p4:Y>754.6667</p4:Y>
+                    <p4:X>2203.2</p4:X>
+                    <p4:Y>570.3548</p4:Y>
                   </p4:Point2f>
                 </p4:Source>
                 <p4:Destination>
                   <p4:Point2f>
-                    <p4:X>653.3203</p4:X>
-                    <p4:Y>432.998077</p4:Y>
+                    <p4:X>290</p4:X>
+                    <p4:Y>210</p4:Y>
                   </p4:Point2f>
                   <p4:Point2f>
-                    <p4:X>669</p4:X>
-                    <p4:Y>1682.031</p4:Y>
+                    <p4:X>290</p4:X>
+                    <p4:Y>1490</p4:Y>
                   </p4:Point2f>
                   <p4:Point2f>
-                    <p4:X>2869.38281</p4:X>
-                    <p4:Y>1693.13342</p4:Y>
+                    <p4:X>2871</p4:X>
+                    <p4:Y>1490</p4:Y>
                   </p4:Point2f>
                   <p4:Point2f>
-                    <p4:X>2864.15625</p4:X>
-                    <p4:Y>432.998077</p4:Y>
+                    <p4:X>2871</p4:X>
+                    <p4:Y>210</p4:Y>
                   </p4:Point2f>
                 </p4:Destination>
                 <p4:ImageSize>
-                  <p4:Width>0</p4:Width>
-                  <p4:Height>0</p4:Height>
+                  <p4:Width>3345</p4:Width>
+                  <p4:Height>2870</p4:Height>
                 </p4:ImageSize>
                 <p4:EdgeBand>100</p4:EdgeBand>
               </Combinator>
@@ -405,44 +396,96 @@
               <Combinator xsi:type="p2:ContoursPerspectiveTransform">
                 <p2:Source>
                   <p2:Point2f>
-                    <p2:X>374.85</p2:X>
-                    <p2:Y>736.8046</p2:Y>
+                    <p2:X>58.65</p2:X>
+                    <p2:Y>550.0575</p2:Y>
                   </p2:Point2f>
                   <p2:Point2f>
-                    <p2:X>393.975</p2:X>
-                    <p2:Y>1778.63062</p2:Y>
+                    <p2:X>66.3</p2:X>
+                    <p2:Y>1631.905</p2:Y>
                   </p2:Point2f>
                   <p2:Point2f>
-                    <p2:X>2189.629</p2:X>
-                    <p2:Y>1765.33337</p2:Y>
+                    <p2:X>2204.475</p2:X>
+                    <p2:Y>1613.637</p2:Y>
                   </p2:Point2f>
                   <p2:Point2f>
-                    <p2:X>2202.678</p2:X>
-                    <p2:Y>754.6667</p2:Y>
+                    <p2:X>2203.2</p2:X>
+                    <p2:Y>570.3548</p2:Y>
                   </p2:Point2f>
                 </p2:Source>
                 <p2:Destination>
                   <p2:Point2f>
-                    <p2:X>653.3203</p2:X>
-                    <p2:Y>432.998077</p2:Y>
+                    <p2:X>290</p2:X>
+                    <p2:Y>210</p2:Y>
                   </p2:Point2f>
                   <p2:Point2f>
-                    <p2:X>669</p2:X>
-                    <p2:Y>1682.031</p2:Y>
+                    <p2:X>290</p2:X>
+                    <p2:Y>1490</p2:Y>
                   </p2:Point2f>
                   <p2:Point2f>
-                    <p2:X>2869.38281</p2:X>
-                    <p2:Y>1693.13342</p2:Y>
+                    <p2:X>2871</p2:X>
+                    <p2:Y>1490</p2:Y>
                   </p2:Point2f>
                   <p2:Point2f>
-                    <p2:X>2864.15625</p2:X>
-                    <p2:Y>432.998077</p2:Y>
+                    <p2:X>2871</p2:X>
+                    <p2:Y>210</p2:Y>
                   </p2:Point2f>
                 </p2:Destination>
                 <p2:Size>
                   <p2:Width>3345</p2:Width>
                   <p2:Height>2870</p2:Height>
                 </p2:Size>
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:Zip" />
+            </Expression>
+            <Expression xsi:type="ExternalizedMapping">
+              <Property Name="FocalLength" Category="Geometry" />
+              <Property Name="ImageSize" Category="Geometry" />
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="p2:CreateCameraView">
+                <p2:Source>
+                  <p2:Point2f>
+                    <p2:X>58.65</p2:X>
+                    <p2:Y>550.0575</p2:Y>
+                  </p2:Point2f>
+                  <p2:Point2f>
+                    <p2:X>66.3</p2:X>
+                    <p2:Y>1631.905</p2:Y>
+                  </p2:Point2f>
+                  <p2:Point2f>
+                    <p2:X>2204.475</p2:X>
+                    <p2:Y>1613.637</p2:Y>
+                  </p2:Point2f>
+                  <p2:Point2f>
+                    <p2:X>2203.2</p2:X>
+                    <p2:Y>570.3548</p2:Y>
+                  </p2:Point2f>
+                </p2:Source>
+                <p2:Destination>
+                  <p2:Point2f>
+                    <p2:X>290</p2:X>
+                    <p2:Y>210</p2:Y>
+                  </p2:Point2f>
+                  <p2:Point2f>
+                    <p2:X>290</p2:X>
+                    <p2:Y>1490</p2:Y>
+                  </p2:Point2f>
+                  <p2:Point2f>
+                    <p2:X>2871</p2:X>
+                    <p2:Y>1490</p2:Y>
+                  </p2:Point2f>
+                  <p2:Point2f>
+                    <p2:X>2871</p2:X>
+                    <p2:Y>210</p2:Y>
+                  </p2:Point2f>
+                </p2:Destination>
+                <p2:FocalLength>1159.4</p2:FocalLength>
+                <p2:ImageSize>
+                  <p2:Width>2448</p2:Width>
+                  <p2:Height>2048</p2:Height>
+                </p2:ImageSize>
               </Combinator>
             </Expression>
             <Expression xsi:type="Combinator">
@@ -460,68 +503,8 @@
             <Expression xsi:type="Combinator">
               <Combinator xsi:type="harp:CreateTimestamped" />
             </Expression>
-            <Expression xsi:type="Combinator">
-              <Combinator xsi:type="rx:WithLatestFrom" />
-            </Expression>
-            <Expression xsi:type="ExternalizedMapping">
-              <Property Name="Name" DisplayName="OutputSubject" Category="Subject" />
-            </Expression>
-            <Expression xsi:type="MulticastSubject">
-              <Name>cam1</Name>
-            </Expression>
-            <Expression xsi:type="MemberSelector">
-              <Selector>Item1</Selector>
-            </Expression>
             <Expression xsi:type="WorkflowOutput" />
-            <Expression xsi:type="ExternalizedMapping">
-              <Property Name="FocalLength" Category="Geometry" />
-              <Property Name="ImageSize" Category="Geometry" />
-            </Expression>
-            <Expression xsi:type="Combinator">
-              <Combinator xsi:type="p2:CreateCameraView">
-                <p2:Source>
-                  <p2:Point2f>
-                    <p2:X>374.85</p2:X>
-                    <p2:Y>736.8046</p2:Y>
-                  </p2:Point2f>
-                  <p2:Point2f>
-                    <p2:X>393.975</p2:X>
-                    <p2:Y>1778.63062</p2:Y>
-                  </p2:Point2f>
-                  <p2:Point2f>
-                    <p2:X>2189.629</p2:X>
-                    <p2:Y>1765.33337</p2:Y>
-                  </p2:Point2f>
-                  <p2:Point2f>
-                    <p2:X>2202.678</p2:X>
-                    <p2:Y>754.6667</p2:Y>
-                  </p2:Point2f>
-                </p2:Source>
-                <p2:Destination>
-                  <p2:Point2f>
-                    <p2:X>653.3203</p2:X>
-                    <p2:Y>432.998077</p2:Y>
-                  </p2:Point2f>
-                  <p2:Point2f>
-                    <p2:X>669</p2:X>
-                    <p2:Y>1682.031</p2:Y>
-                  </p2:Point2f>
-                  <p2:Point2f>
-                    <p2:X>2869.38281</p2:X>
-                    <p2:Y>1693.13342</p2:Y>
-                  </p2:Point2f>
-                  <p2:Point2f>
-                    <p2:X>2864.15625</p2:X>
-                    <p2:Y>432.998077</p2:Y>
-                  </p2:Point2f>
-                </p2:Destination>
-                <p2:FocalLength>1159.4</p2:FocalLength>
-                <p2:ImageSize>
-                  <p2:Width>2448</p2:Width>
-                  <p2:Height>2048</p2:Height>
-                </p2:ImageSize>
-              </Combinator>
-            </Expression>
+            <Expression xsi:type="rx:PublishSubject" TypeArguments="harp:Timestamped(sys:Tuple(p3:IplImage,p2:CameraView))" />
           </Nodes>
           <Edges>
             <Edge From="0" To="2" Label="Source1" />
@@ -538,66 +521,65 @@
             <Edge From="13" To="14" Label="Source1" />
             <Edge From="14" To="16" Label="Source1" />
             <Edge From="15" To="16" Label="Source2" />
-            <Edge From="15" To="31" Label="Source1" />
+            <Edge From="15" To="27" Label="Source1" />
             <Edge From="16" To="19" Label="Source1" />
             <Edge From="17" To="18" Label="Source1" />
             <Edge From="18" To="19" Label="Source2" />
             <Edge From="19" To="24" Label="Source1" />
             <Edge From="20" To="24" Label="Source2" />
-            <Edge From="20" To="53" Label="Source3" />
-            <Edge From="20" To="57" Label="Source1" />
-            <Edge From="20" To="69" Label="Source2" />
+            <Edge From="20" To="49" Label="Source3" />
+            <Edge From="20" To="53" Label="Source1" />
+            <Edge From="20" To="56" Label="Source2" />
             <Edge From="21" To="22" Label="Source1" />
             <Edge From="22" To="23" Label="Source1" />
-            <Edge From="22" To="52" Label="Source1" />
+            <Edge From="22" To="48" Label="Source1" />
             <Edge From="23" To="24" Label="Source3" />
-            <Edge From="24" To="27" Label="Source1" />
+            <Edge From="24" To="57" Label="Source1" />
             <Edge From="25" To="26" Label="Source1" />
-            <Edge From="26" To="27" Label="Source2" />
+            <Edge From="26" To="29" Label="Source1" />
             <Edge From="27" To="28" Label="Source1" />
-            <Edge From="28" To="63" Label="Source1" />
+            <Edge From="28" To="29" Label="Source2" />
             <Edge From="29" To="30" Label="Source1" />
-            <Edge From="30" To="33" Label="Source1" />
-            <Edge From="31" To="32" Label="Source1" />
-            <Edge From="32" To="33" Label="Source2" />
-            <Edge From="33" To="34" Label="Source1" />
+            <Edge From="30" To="32" Label="Source1" />
+            <Edge From="31" To="32" Label="Source2" />
+            <Edge From="32" To="34" Label="Source1" />
+            <Edge From="33" To="34" Label="Source2" />
             <Edge From="34" To="36" Label="Source1" />
             <Edge From="35" To="36" Label="Source2" />
-            <Edge From="36" To="38" Label="Source1" />
-            <Edge From="37" To="38" Label="Source2" />
-            <Edge From="38" To="40" Label="Source1" />
-            <Edge From="39" To="40" Label="Source2" />
-            <Edge From="40" To="41" Label="Source1" />
-            <Edge From="41" To="42" Label="Source1" />
-            <Edge From="42" To="45" Label="Source1" />
+            <Edge From="36" To="37" Label="Source1" />
+            <Edge From="37" To="38" Label="Source1" />
+            <Edge From="38" To="41" Label="Source1" />
+            <Edge From="39" To="40" Label="Source1" />
+            <Edge From="40" To="41" Label="Source2" />
+            <Edge From="41" To="43" Label="Source1" />
+            <Edge From="42" To="43" Label="Source2" />
             <Edge From="43" To="44" Label="Source1" />
-            <Edge From="44" To="45" Label="Source2" />
-            <Edge From="45" To="47" Label="Source1" />
-            <Edge From="46" To="47" Label="Source2" />
-            <Edge From="47" To="48" Label="Source1" />
-            <Edge From="48" To="50" Label="Source1" />
-            <Edge From="49" To="50" Label="Source2" />
-            <Edge From="50" To="53" Label="Source1" />
-            <Edge From="51" To="53" Label="Source2" />
-            <Edge From="52" To="53" Label="Source4" />
-            <Edge From="53" To="55" Label="Source1" />
-            <Edge From="54" To="55" Label="Source2" />
-            <Edge From="55" To="58" Label="Source1" />
+            <Edge From="44" To="46" Label="Source1" />
+            <Edge From="45" To="46" Label="Source2" />
+            <Edge From="46" To="49" Label="Source1" />
+            <Edge From="47" To="49" Label="Source2" />
+            <Edge From="48" To="49" Label="Source4" />
+            <Edge From="49" To="51" Label="Source1" />
+            <Edge From="50" To="51" Label="Source2" />
+            <Edge From="51" To="54" Label="Source1" />
+            <Edge From="52" To="53" Label="Source2" />
+            <Edge From="53" To="54" Label="Source2" />
+            <Edge From="54" To="56" Label="Source1" />
+            <Edge From="55" To="56" Label="Source3" />
             <Edge From="56" To="57" Label="Source2" />
-            <Edge From="57" To="58" Label="Source2" />
-            <Edge From="58" To="69" Label="Source1" />
-            <Edge From="59" To="60" Label="Source1" />
-            <Edge From="60" To="61" Label="Source2" />
+            <Edge From="57" To="60" Label="Source1" />
+            <Edge From="58" To="59" Label="Source1" />
+            <Edge From="59" To="60" Label="Source2" />
+            <Edge From="60" To="61" Label="Source1" />
             <Edge From="61" To="62" Label="Source1" />
-            <Edge From="62" To="63" Label="Source2" />
-            <Edge From="63" To="65" Label="Source1" />
-            <Edge From="64" To="65" Label="Source2" />
-            <Edge From="65" To="66" Label="Source1" />
-            <Edge From="66" To="67" Label="Source1" />
-            <Edge From="68" To="69" Label="Source3" />
-            <Edge From="69" To="61" Label="Source1" />
           </Edges>
         </Workflow>
+      </Expression>
+      <Expression xsi:type="ExternalizedMapping">
+        <Property Name="Name" DisplayName="OutputSubject" />
+      </Expression>
+      <Expression xsi:type="rx:PublishSubject">
+        <Name>cam1</Name>
       </Expression>
       <Expression xsi:type="MemberSelector">
         <Selector>Value</Selector>
@@ -606,8 +588,10 @@
     </Nodes>
     <Edges>
       <Edge From="1" To="2" Label="Source1" />
-      <Edge From="2" To="3" Label="Source1" />
-      <Edge From="3" To="4" Label="Source1" />
+      <Edge From="2" To="4" Label="Source1" />
+      <Edge From="3" To="4" Label="Source2" />
+      <Edge From="4" To="5" Label="Source1" />
+      <Edge From="5" To="6" Label="Source1" />
     </Edges>
   </Workflow>
 </WorkflowBuilder>
