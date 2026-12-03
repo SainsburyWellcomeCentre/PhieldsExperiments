@@ -1,0 +1,120 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<WorkflowBuilder Version="2.9.1"
+                 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                 xmlns:p1="clr-namespace:Bonsai.MultiAnimalTracking;assembly=Bonsai.MultiAnimalTracking"
+                 xmlns="https://bonsai-rx.org/2018/workflow">
+  <Description>Tracks the animals from the stored observations of a dataset and writes the tracks to a run folder. Every value that a run may vary is a property of the workflow, so the harness can set it from the command line.</Description>
+  <Workflow>
+    <Nodes>
+      <Expression xsi:type="ExternalizedMapping">
+        <Property Name="Path" DisplayName="Observations" Description="The dataset folder holding one observation file per camera." Category="Run" />
+        <Property Name="Cameras" Description="The indices of the cameras to use, separated by commas. Empty uses every camera of the dataset." Category="Run" />
+        <Property Name="Skip" Description="The number of frames to pass over at the start." Category="Run" />
+        <Property Name="Count" Description="The number of frames to track. Zero tracks to the end." Category="Run" />
+        <Property Name="Tolerance" Description="The largest difference in time between frames of different cameras taken together, in seconds." Category="Run" />
+        <Property Name="RejectClass" Description="The index of the class score that marks an observation as not an animal, or -1 to keep every observation." Category="Observations" />
+        <Property Name="RejectScore" Description="The score of the reject class at or above which an observation is dropped." Category="Observations" />
+      </Expression>
+      <Expression xsi:type="Combinator">
+        <Combinator xsi:type="p1:ReadObservations">
+          <p1:Path />
+          <p1:Cameras />
+          <p1:Tolerance>0.005</p1:Tolerance>
+          <p1:RejectClass>-1</p1:RejectClass>
+          <p1:RejectScore>0.5</p1:RejectScore>
+          <p1:Skip>0</p1:Skip>
+          <p1:Count>0</p1:Count>
+        </Combinator>
+      </Expression>
+      <Expression xsi:type="ExternalizedMapping">
+        <Property Name="AnimalCount" Category="Tracker" />
+        <Property Name="ReferenceArea" Category="Tracker" />
+        <Property Name="ConfidenceThreshold" Category="Tracker" />
+        <Property Name="MinimumQuality" Category="Tracker" />
+        <Property Name="MeasurementNoise" Category="Filter" />
+        <Property Name="Motion" Category="Filter" />
+        <Property Name="AccelerationNoise" Category="Filter" />
+        <Property Name="AccelerationStepNoise" Category="Filter" />
+        <Property Name="InitialAccelerationNoise" Category="Filter" />
+        <Property Name="InitialSpeedNoise" Category="Filter" />
+        <Property Name="GateThreshold" Category="Tracker" />
+        <Property Name="MaximumDistance" Category="Tracker" />
+        <Property Name="LostSpeed" Category="Tracker" />
+        <Property Name="RevivalDelay" Category="Tracker" />
+        <Property Name="MergeFactor" Category="Tracker" />
+        <Property Name="SmallFactor" Category="Tracker" />
+        <Property Name="JoinOverlap" Category="Tracker" />
+        <Property Name="ClusterDistance" Category="Tracker" />
+        <Property Name="FrameRate" Category="Tracker" />
+        <Property Name="HeadingSpeed" Category="Tracker" />
+        <Property Name="AnimalHeight" Category="Filter" />
+        <Property Name="ExplainedDistance" Category="Tracker" />
+        <Property Name="ReviveWithinReach" Category="Tracker" />
+        <Property Name="ContactsFromTracks" Category="Tracker" />
+        <Property Name="RecoverInFrame" Category="Tracker" />
+        <Property Name="JumpOnRecovery" Category="Tracker" />
+        <Property Name="ContactAreaFactor" Category="Tracker" />
+        <Property Name="Pose" Category="Pose" />
+        <Property Name="BodyEndUpdates" Category="Pose" />
+        <Property Name="HeadingFromMotion" Category="Pose" />
+        <Property Name="EstimateHeight" Category="Pose" />
+        <Property Name="InitialHeight" Category="Pose" />
+        <Property Name="MaximumHeight" Category="Pose" />
+        <Property Name="AngularAccelerationNoise" Category="Pose" />
+        <Property Name="LengthNoise" Category="Pose" />
+        <Property Name="AsymmetryNoise" Category="Pose" />
+        <Property Name="HeightNoise" Category="Pose" />
+        <Property Name="EndNoise" Category="Pose" />
+        <Property Name="MinimumElongation" Category="Pose" />
+        <Property Name="HeadingNoise" Category="Pose" />
+        <Property Name="FlipDistance" Category="Pose" />
+      </Expression>
+      <Expression xsi:type="Combinator">
+        <Combinator xsi:type="p1:TrackAnimals">
+          <p1:AnimalCount>4</p1:AnimalCount>
+          <p1:ReferenceArea>0</p1:ReferenceArea>
+          <p1:ConfidenceThreshold>0.6</p1:ConfidenceThreshold>
+          <p1:MinimumQuality>0.05</p1:MinimumQuality>
+          <p1:MeasurementNoise>10</p1:MeasurementNoise>
+          <p1:Motion>ConstantVelocity</p1:Motion>
+          <p1:AccelerationNoise>1000</p1:AccelerationNoise>
+          <p1:AccelerationStepNoise>200</p1:AccelerationStepNoise>
+          <p1:InitialAccelerationNoise>1000</p1:InitialAccelerationNoise>
+          <p1:InitialSpeedNoise>200</p1:InitialSpeedNoise>
+          <p1:GateThreshold>9.21</p1:GateThreshold>
+          <p1:MaximumDistance>250</p1:MaximumDistance>
+          <p1:LostSpeed>200</p1:LostSpeed>
+          <p1:RevivalDelay>2</p1:RevivalDelay>
+          <p1:MergeFactor>3</p1:MergeFactor>
+          <p1:SmallFactor>0.5</p1:SmallFactor>
+          <p1:JoinOverlap>0.5</p1:JoinOverlap>
+          <p1:ClusterDistance>60</p1:ClusterDistance>
+          <p1:FrameRate>40</p1:FrameRate>
+          <p1:HeadingSpeed>50</p1:HeadingSpeed>
+          <p1:AnimalHeight>0</p1:AnimalHeight>
+          <p1:ExplainedDistance>0</p1:ExplainedDistance>
+          <p1:ReviveWithinReach>false</p1:ReviveWithinReach>
+          <p1:ContactsFromTracks>false</p1:ContactsFromTracks>
+          <p1:ContactAreaFactor>1.3</p1:ContactAreaFactor>
+          <p1:RecoverInFrame>false</p1:RecoverInFrame>
+          <p1:JumpOnRecovery>false</p1:JumpOnRecovery>
+        </Combinator>
+      </Expression>
+      <Expression xsi:type="ExternalizedMapping">
+        <Property Name="Path" DisplayName="Output" Description="The run folder the tracks are written to." Category="Run" />
+      </Expression>
+      <Expression xsi:type="Combinator">
+        <Combinator xsi:type="p1:WriteTracks">
+          <p1:Path />
+        </Combinator>
+      </Expression>
+    </Nodes>
+    <Edges>
+      <Edge From="0" To="1" Label="Source1" />
+      <Edge From="1" To="3" Label="Source1" />
+      <Edge From="2" To="3" Label="Source2" />
+      <Edge From="3" To="5" Label="Source1" />
+      <Edge From="4" To="5" Label="Source2" />
+    </Edges>
+  </Workflow>
+</WorkflowBuilder>

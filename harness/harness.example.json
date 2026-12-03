@@ -1,0 +1,7 @@
+{
+  "bonsai": "..\\.bonsai\\Bonsai.exe",
+  "root": "<results folder>",
+  "packageRepository": "<folder of the multianimal-tracking repository>",
+  "timeout": 3600,
+  "datasets": {}
+}

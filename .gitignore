@@ -22,3 +22,6 @@ uv.lock
 ##bins
 obj
 bin
+
+# Settings of the tracking harness on this computer
+harness/harness.json
