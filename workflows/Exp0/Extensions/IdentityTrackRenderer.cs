@@ -13,7 +13,8 @@ using System.Linq;
 /// <summary>
 /// Draws identity tracks onto an image of the tracking frame: each identity in its own colour as a
 /// ring with its recent path, its name and its confidence; an identity no track holds as a thin ring at
-/// its last position; and tracks without an identity in grey.
+/// its last position; and tracks without an identity in grey. Tracks that share a blob in a contact are drawn
+/// with a ring in the colours of all the animals in the contact, interleaved.
 /// </summary>
 class IdentityTrackRenderer
 {
@@ -30,6 +31,9 @@ class IdentityTrackRenderer
     };
     static readonly Scalar UnassignedColor = Scalar.Rgb(160, 160, 160);
     static readonly Scalar TextShadow = Scalar.Rgb(0, 0, 0);
+
+    // The times each colour of a contact appears around the ring of a shared track.
+    const int ArcsPerColor = 4;
 
     readonly Dictionary<int, List<Point2f>> trails = new Dictionary<int, List<Point2f>>();
     int epoch = int.MinValue;
@@ -65,6 +69,93 @@ class IdentityTrackRenderer
     public static Scalar IdentityColor(int identity)
     {
         return identity >= 0 ? Palette[identity % Palette.Length] : UnassignedColor;
+    }
+
+    /// <summary>
+    /// The tracks that share a blob with a track: those held in the same contact, the identified ones first.
+    /// Null when the track is in no contact.
+    /// </summary>
+    public static List<IdentityTrack> SharedMembers(IdentityTrack track, IdentityTrackCollection tracks)
+    {
+        if (track == null || tracks == null || track.State != TrackState.Merged || track.GroupId < 0) return null;
+        var members = tracks
+            .Where(t => t.State == TrackState.Merged && t.GroupId == track.GroupId && !double.IsNaN(t.X))
+            .OrderBy(t => t.IdentityIndex < 0)
+            .ThenBy(t => t.IdentityIndex)
+            .ThenBy(t => t.TrackId)
+            .ToList();
+        return members.Count > 1 ? members : null;
+    }
+
+    /// <summary>
+    /// The colours of the animals on the tracks that share a blob with a track, each once. Null when the
+    /// track is in no contact or the contact has one colour only.
+    /// </summary>
+    public static Scalar[] SharedColors(IdentityTrack track, IdentityTrackCollection tracks)
+    {
+        var members = SharedMembers(track, tracks);
+        if (members == null) return null;
+        var colors = new List<Scalar>();
+        foreach (var member in members)
+        {
+            var color = IdentityColor(member.IdentityIndex);
+            if (!colors.Any(c => c.Val0 == color.Val0 && c.Val1 == color.Val1 && c.Val2 == color.Val2)) colors.Add(color);
+        }
+        return colors.Count > 1 ? colors.ToArray() : null;
+    }
+
+    /// <summary>The track that stands for a contact, so that every blob of the contact is drawn alike.</summary>
+    public static IdentityTrack Representative(IdentityTrack track, IdentityTrackCollection tracks)
+    {
+        var members = SharedMembers(track, tracks);
+        return members != null ? members[0] : track;
+    }
+
+    /// <summary>Draws a line through the points in dashes that take the colours in turn.</summary>
+    public static void DrawInterleaved(IplImage image, Point[] points, bool closed, Scalar[] colors, int thickness)
+    {
+        if (points == null || points.Length < 2 || colors == null || colors.Length == 0) return;
+        var dash = Math.Max(6.0, 4.0 * thickness);
+        var travelled = 0.0;
+        var count = closed ? points.Length : points.Length - 1;
+        for (int i = 0; i < count; i++)
+        {
+            var from = points[i];
+            var to = points[(i + 1) % points.Length];
+            var dx = (double)(to.X - from.X);
+            var dy = (double)(to.Y - from.Y);
+            var length = Math.Sqrt(dx * dx + dy * dy);
+            var done = 0.0;
+            while (done < length)
+            {
+                // To the end of the current dash, or of the segment when that comes first.
+                var index = (int)Math.Floor(travelled / dash);
+                var step = Math.Min((index + 1) * dash - travelled, length - done);
+                if (step < 1e-6) step = Math.Min(dash, length - done);
+                var a = new Point((int)Math.Round(from.X + dx * done / length), (int)Math.Round(from.Y + dy * done / length));
+                var b = new Point((int)Math.Round(from.X + dx * (done + step) / length), (int)Math.Round(from.Y + dy * (done + step) / length));
+                CV.Line(image, a, b, colors[index % colors.Length], thickness, LineFlags.AntiAliased, 0);
+                done += step;
+                travelled += step;
+            }
+        }
+    }
+
+    // A ring in one colour, or in arcs that take the colours of a contact in turn.
+    static void DrawRing(IplImage image, Point centre, int radius, Scalar color, Scalar[] shared, int thickness)
+    {
+        if (shared == null)
+        {
+            CV.Circle(image, centre, radius, color, thickness, LineFlags.AntiAliased, 0);
+            return;
+        }
+
+        var arcs = shared.Length * ArcsPerColor;
+        var sweep = 360.0 / arcs;
+        for (int i = 0; i < arcs; i++)
+        {
+            CV.Ellipse(image, centre, new Size(radius, radius), 0, i * sweep, (i + 1) * sweep, shared[i % shared.Length], thickness, LineFlags.AntiAliased, 0);
+        }
     }
 
     /// <summary>Adds the positions of one frame to the paths of the identities.</summary>
@@ -131,20 +222,28 @@ class IdentityTrackRenderer
                 CV.Line(image, ToPoint(track.TailX, track.TailY), head, color, thickness, LineFlags.AntiAliased, 0);
                 CV.Circle(image, head, Math.Max(2, thickness + 1), color, -1, LineFlags.AntiAliased, 0);
             }
+            // A track that shares a blob has a ring in the colours of every animal in the contact.
+            var members = SharedMembers(track, tracks);
+            var shared = members != null ? SharedColors(track, tracks) : null;
             if (track.IdentityIndex < 0)
             {
-                CV.Circle(image, centre, radius, color, Math.Max(1, thickness / 2), LineFlags.AntiAliased, 0);
+                DrawRing(image, centre, radius, color, shared, Math.Max(1, thickness / 2));
                 continue;
             }
 
             var lost = track.State == TrackState.Lost;
-            CV.Circle(image, centre, radius, color, lost ? Math.Max(1, thickness / 2) : thickness, LineFlags.AntiAliased, 0);
+            DrawRing(image, centre, radius, color, shared, lost ? Math.Max(1, thickness / 2) : thickness);
             if (!lost) CV.Circle(image, centre, Math.Max(2, radius / 6), color, -1, LineFlags.AntiAliased, 0);
             if (!DrawLabels) continue;
             var text = lost
                 ? track.Identity + " lost"
                 : string.Format(CultureInfo.InvariantCulture, "{0} {1:F2}", track.Identity, track.IdentityConfidence);
             var origin = new Point(centre.X + radius + 4, centre.Y - radius);
+            if (members != null)
+            {
+                // The tracks of a contact sit on the same blob, so their names go one under the other.
+                origin.Y += members.IndexOf(track) * ((int)Math.Round(24 * FontScale) + 4);
+            }
             CV.PutText(image, text, new Point(origin.X + 2, origin.Y + 2), font, TextShadow);
             CV.PutText(image, text, origin, font, color);
         }

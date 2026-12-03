@@ -331,12 +331,15 @@ class IdentityTrackScene
         IdentityTrackHistory history, double scale, double displayScale, double matchDistance, int thickness, bool merge)
     {
         var shapes = contourSets.SelectMany(set => Shapes(set, displayScale)).Where(shape => shape.Points.Length >= 2);
-        foreach (var group in shapes.GroupBy(shape => NearestTrack(shape.Centroid, tracks, scale, matchDistance)))
+        // The blobs of a contact go together, whichever of its tracks is nearest to each.
+        foreach (var group in shapes.GroupBy(shape => IdentityTrackRenderer.Representative(NearestTrack(shape.Centroid, tracks, scale, matchDistance), tracks)))
         {
-            // Grey for a track without identity, dark grey for no track.
+            // Grey for a track without identity, dark grey for no track. A blob shared by several tracks
+            // takes the colours of all their animals, interleaved.
             var color = group.Key != null ? IdentityTrackRenderer.IdentityColor(group.Key.IdentityIndex) : UnmatchedColor;
-            if (merge) DrawUnions(image, group.ToList(), color, thickness);
-            else CV.PolyLine(image, group.Select(shape => shape.Points).ToArray(), true, color, thickness, LineFlags.AntiAliased, 0);
+            var shared = IdentityTrackRenderer.SharedColors(group.Key, tracks);
+            if (merge) DrawUnions(image, group.ToList(), color, shared, thickness);
+            else foreach (var shape in group) DrawOutline(image, shape.Points, color, shared, thickness);
         }
         if (tracks != null)
         {
@@ -384,13 +387,13 @@ class IdentityTrackScene
 
     // Fills the shapes whose bounds overlap into a mask the size of their bounds and draws its outer
     // contours: one outline for each part of their union.
-    void DrawUnions(IplImage image, List<ContourShape> shapes, Scalar color, int thickness)
+    void DrawUnions(IplImage image, List<ContourShape> shapes, Scalar color, Scalar[] shared, int thickness)
     {
         foreach (var cluster in Overlapping(shapes))
         {
             if (cluster.Shapes.Count == 1)
             {
-                CV.PolyLine(image, new[] { cluster.Shapes[0].Points }, true, color, thickness, LineFlags.AntiAliased, 0);
+                DrawOutline(image, cluster.Shapes[0].Points, color, shared, thickness);
                 continue;
             }
 
@@ -413,10 +416,24 @@ class IdentityTrackScene
                 }
                 Seq outlines;
                 CV.FindContours(region, storage, out outlines, Contour.HeaderSize, ContourRetrieval.External, ContourApproximation.ChainApproxSimple, origin);
-                if (outlines != null) CV.DrawContours(image, outlines, color, color, 1, thickness, LineFlags.AntiAliased);
+                if (outlines != null && shared == null) CV.DrawContours(image, outlines, color, color, 1, thickness, LineFlags.AntiAliased);
+                else
+                {
+                    for (var outline = outlines; outline != null; outline = outline.HNext)
+                    {
+                        IdentityTrackRenderer.DrawInterleaved(image, outline.ToArray<Point>(), true, shared, thickness);
+                    }
+                }
                 storage.Clear();
             }
         }
+    }
+
+    // A closed outline in one colour, or in dashes that take the colours of a contact in turn.
+    static void DrawOutline(IplImage image, Point[] points, Scalar color, Scalar[] shared, int thickness)
+    {
+        if (shared == null) CV.PolyLine(image, new[] { points }, true, color, thickness, LineFlags.AntiAliased, 0);
+        else IdentityTrackRenderer.DrawInterleaved(image, points, true, shared, thickness);
     }
 
     // Groups the shapes whose bounds overlap, directly or through others, so that shapes of one colour far
