@@ -1,0 +1,1730 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<WorkflowBuilder Version="2.9.1"
+                 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                 xmlns:io="clr-namespace:Bonsai.IO;assembly=Bonsai.System"
+                 xmlns:p1="clr-namespace:RigConfiguration;assembly=Extensions"
+                 xmlns:rx="clr-namespace:Bonsai.Reactive;assembly=Bonsai.Core"
+                 xmlns:sys="clr-namespace:System;assembly=mscorlib"
+                 xmlns:p2="clr-namespace:;assembly=Extensions"
+                 xmlns:harp="clr-namespace:Bonsai.Harp;assembly=Bonsai.Harp"
+                 xmlns:p3="clr-namespace:OpenCV.Net;assembly=OpenCV.Net"
+                 xmlns:zg="clr-namespace:Bonsai.Gui.ZedGraph;assembly=Bonsai.Gui.ZedGraph"
+                 xmlns:cv="clr-namespace:Bonsai.Vision;assembly=Bonsai.Vision"
+                 xmlns:gui="clr-namespace:Bonsai.Gui;assembly=Bonsai.Gui"
+                 xmlns="https://bonsai-rx.org/2018/workflow">
+  <Workflow>
+    <Nodes>
+      <Expression xsi:type="Combinator">
+        <Combinator xsi:type="io:ReadAllText">
+          <io:Path>RigConfiguration_FlirTiling.yaml</io:Path>
+        </Combinator>
+      </Expression>
+      <Expression xsi:type="p1:DeserializeFromYaml">
+        <p1:Type xsi:type="TypeMapping" TypeArguments="p1:RigConfig" />
+      </Expression>
+      <Expression xsi:type="Combinator">
+        <Combinator xsi:type="rx:Take">
+          <rx:Count>1</rx:Count>
+        </Combinator>
+      </Expression>
+      <Expression xsi:type="rx:AsyncSubject">
+        <Name>RigConfiguration</Name>
+      </Expression>
+      <Expression xsi:type="rx:PublishSubject" TypeArguments="sys:Double">
+        <rx:Name>ProcessedSeconds</rx:Name>
+      </Expression>
+      <Expression xsi:type="ExternalizedMapping">
+        <Property Name="Path" DisplayName="Recording" Description="The folder of the recording session, which holds one folder per camera." Category="Replay" />
+        <Property Name="Chunk" Description="The part of the file names after the camera name, as 2026-11-12T11-00-00." Category="Replay" />
+        <Property Name="Offset" Description="The time in seconds from the first frame of the recording at which the replay starts." Category="Replay" />
+        <Property Name="Duration" Description="The length in seconds of recording to replay. Zero replays to the end." Category="Replay" />
+        <Property Name="Speed" Description="The speed of the replay relative to the recording. Zero goes as fast as the pipeline takes the frames." Category="Replay" />
+      </Expression>
+      <Expression xsi:type="GroupWorkflow">
+        <Name>Players</Name>
+        <Workflow>
+          <Nodes>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>RigConfiguration</Name>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Cameras</Selector>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:Merge" />
+            </Expression>
+            <Expression xsi:type="rx:SelectMany">
+              <Workflow>
+                <Nodes>
+                  <Expression xsi:type="WorkflowInput">
+                    <Name>Source1</Name>
+                  </Expression>
+                  <Expression xsi:type="rx:AsyncSubject">
+                    <Name>SpinnakerSettings</Name>
+                  </Expression>
+                  <Expression xsi:type="SubscribeSubject">
+                    <Name>RigConfiguration</Name>
+                  </Expression>
+                  <Expression xsi:type="MemberSelector">
+                    <Selector>CameraController.Triggers</Selector>
+                  </Expression>
+                  <Expression xsi:type="Combinator">
+                    <Combinator xsi:type="rx:Merge" />
+                  </Expression>
+                  <Expression xsi:type="rx:Condition">
+                    <Name>MatchName</Name>
+                    <Workflow>
+                      <Nodes>
+                        <Expression xsi:type="WorkflowInput">
+                          <Name>Source1</Name>
+                        </Expression>
+                        <Expression xsi:type="MemberSelector">
+                          <Selector>TriggerName</Selector>
+                        </Expression>
+                        <Expression xsi:type="SubscribeSubject">
+                          <Name>SpinnakerSettings</Name>
+                        </Expression>
+                        <Expression xsi:type="MemberSelector">
+                          <Selector>TriggerName</Selector>
+                        </Expression>
+                        <Expression xsi:type="Combinator">
+                          <Combinator xsi:type="rx:WithLatestFrom" />
+                        </Expression>
+                        <Expression xsi:type="Equal" />
+                        <Expression xsi:type="WorkflowOutput" />
+                      </Nodes>
+                      <Edges>
+                        <Edge From="0" To="1" Label="Source1" />
+                        <Edge From="1" To="4" Label="Source1" />
+                        <Edge From="2" To="3" Label="Source1" />
+                        <Edge From="3" To="4" Label="Source2" />
+                        <Edge From="4" To="5" Label="Source1" />
+                        <Edge From="5" To="6" Label="Source1" />
+                      </Edges>
+                    </Workflow>
+                  </Expression>
+                  <Expression xsi:type="Combinator">
+                    <Combinator xsi:type="rx:Zip" />
+                  </Expression>
+                  <Expression xsi:type="Combinator">
+                    <Combinator xsi:type="rx:Take">
+                      <rx:Count>1</rx:Count>
+                    </Combinator>
+                  </Expression>
+                  <Expression xsi:type="WorkflowOutput" />
+                </Nodes>
+                <Edges>
+                  <Edge From="0" To="1" Label="Source1" />
+                  <Edge From="1" To="6" Label="Source1" />
+                  <Edge From="2" To="3" Label="Source1" />
+                  <Edge From="3" To="4" Label="Source1" />
+                  <Edge From="4" To="5" Label="Source1" />
+                  <Edge From="5" To="6" Label="Source2" />
+                  <Edge From="6" To="7" Label="Source1" />
+                  <Edge From="7" To="8" Label="Source1" />
+                </Edges>
+              </Workflow>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Item1.CameraName,Item2.TriggerFrequency</Selector>
+            </Expression>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>ProcessedSeconds</Name>
+            </Expression>
+            <Expression xsi:type="ExternalizedMapping">
+              <Property Name="Path" />
+              <Property Name="Chunk" />
+              <Property Name="Offset" />
+              <Property Name="Duration" />
+              <Property Name="Speed" />
+              <Property Name="Lookahead" />
+              <Property Name="Timeout" />
+              <Property Name="StartDelay" />
+              <Property Name="FirstCamera" />
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="p2:ReplayRecording">
+                <p2:Path />
+                <p2:Chunk>2026-11-12T11-00-00</p2:Chunk>
+                <p2:Offset>0</p2:Offset>
+                <p2:Duration>0</p2:Duration>
+                <p2:Speed>0</p2:Speed>
+                <p2:Lookahead>0.25</p2:Lookahead>
+                <p2:Timeout>60</p2:Timeout>
+                <p2:StartDelay>2</p2:StartDelay>
+                <p2:FirstCamera>Center</p2:FirstCamera>
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="rx:ReplaySubject">
+              <Name>FrameEvents</Name>
+              <rx:BufferSize xsi:nil="true" />
+            </Expression>
+            <Expression xsi:type="WorkflowOutput" />
+          </Nodes>
+          <Edges>
+            <Edge From="0" To="1" Label="Source1" />
+            <Edge From="1" To="2" Label="Source1" />
+            <Edge From="2" To="3" Label="Source1" />
+            <Edge From="3" To="4" Label="Source1" />
+            <Edge From="4" To="7" Label="Source1" />
+            <Edge From="5" To="7" Label="Source2" />
+            <Edge From="6" To="7" Label="Source3" />
+            <Edge From="7" To="8" Label="Source1" />
+            <Edge From="8" To="9" Label="Source1" />
+          </Edges>
+        </Workflow>
+      </Expression>
+      <Expression xsi:type="ExternalizedMapping">
+        <Property Name="KeepArea" Description="The area in pixels at or above which a blob is kept whatever its shape, in every camera. Zero applies the shape tests to every blob." Category="Detection" />
+        <Property Name="RejectClass" Description="The index of the model class that marks a blob as not an animal, in every camera, or -1 to drop none." Category="Detection" />
+      </Expression>
+      <Expression xsi:type="GroupWorkflow">
+        <Name>ImageProcessing</Name>
+        <Workflow>
+          <Nodes>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="rx:PublishSubject" TypeArguments="harp:Timestamped(p3:IplImage)">
+                <rx:Name>cam0</rx:Name>
+              </Builder>
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="rx:PublishSubject" TypeArguments="sys:Tuple(harp:Timestamped(p3:IplImage),harp:Timestamped(p2:CameraView))">
+                <rx:Name>cam1</rx:Name>
+              </Builder>
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="rx:PublishSubject" TypeArguments="sys:Tuple(harp:Timestamped(p3:IplImage),harp:Timestamped(p2:CameraView))">
+                <rx:Name>cam2</rx:Name>
+              </Builder>
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="rx:PublishSubject" TypeArguments="sys:Tuple(harp:Timestamped(p3:IplImage),harp:Timestamped(p2:CameraView))">
+                <rx:Name>cam3</rx:Name>
+              </Builder>
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="rx:PublishSubject" TypeArguments="sys:Tuple(harp:Timestamped(p3:IplImage),harp:Timestamped(p2:CameraView))">
+                <rx:Name>cam4</rx:Name>
+              </Builder>
+            </Expression>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>cam1</Name>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Seconds</Selector>
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="SubscribeSubject">
+                <Name>cam2</Name>
+              </Builder>
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="MemberSelector">
+                <Selector>Seconds</Selector>
+              </Builder>
+            </Expression>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>cam3</Name>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Seconds</Selector>
+            </Expression>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>cam4</Name>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Seconds</Selector>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:Zip" />
+            </Expression>
+            <Expression xsi:type="zg:RollingGraphBuilder">
+              <zg:SymbolType>None</zg:SymbolType>
+              <zg:LineWidth>1</zg:LineWidth>
+              <zg:CurveSettings />
+              <zg:Capacity xsi:nil="true" />
+              <zg:Min xsi:nil="true" />
+              <zg:Max xsi:nil="true" />
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Item1,Item2</Selector>
+            </Expression>
+            <Expression xsi:type="Subtract" />
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="MemberSelector">
+                <Selector>Item3,Item4</Selector>
+              </Builder>
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="Subtract" />
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="Combinator">
+                <Combinator xsi:type="rx:Zip" />
+              </Builder>
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="Subtract" />
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="SubscribeSubject">
+                <Name>cam1</Name>
+              </Builder>
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="MemberSelector">
+                <Selector>Item2.Seconds,Item1.Seconds</Selector>
+              </Builder>
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="Subtract" />
+            </Expression>
+            <Expression xsi:type="GroupWorkflow">
+              <Name>GetCameraImage</Name>
+              <Workflow>
+                <Nodes>
+                  <Expression xsi:type="SubscribeSubject">
+                    <Name>FrameEvents</Name>
+                  </Expression>
+                  <Expression xsi:type="ExternalizedMapping">
+                    <Property Name="Value" DisplayName="CameraName" />
+                  </Expression>
+                  <Expression xsi:type="rx:Condition">
+                    <Workflow>
+                      <Nodes>
+                        <Expression xsi:type="WorkflowInput">
+                          <Name>Source1</Name>
+                        </Expression>
+                        <Expression xsi:type="MemberSelector">
+                          <Selector>Key.Item1</Selector>
+                        </Expression>
+                        <Expression xsi:type="ExternalizedMapping">
+                          <Property Name="Value" />
+                        </Expression>
+                        <Expression xsi:type="Equal">
+                          <Operand xsi:type="WorkflowProperty" TypeArguments="p1:CameraName">
+                            <Value>Center</Value>
+                          </Operand>
+                        </Expression>
+                        <Expression xsi:type="WorkflowOutput" />
+                      </Nodes>
+                      <Edges>
+                        <Edge From="0" To="1" Label="Source1" />
+                        <Edge From="1" To="3" Label="Source1" />
+                        <Edge From="2" To="3" Label="Source2" />
+                        <Edge From="3" To="4" Label="Source1" />
+                      </Edges>
+                    </Workflow>
+                  </Expression>
+                  <Expression xsi:type="Combinator">
+                    <Combinator xsi:type="rx:Take">
+                      <rx:Count>1</rx:Count>
+                    </Combinator>
+                  </Expression>
+                  <Expression xsi:type="Combinator">
+                    <Combinator xsi:type="rx:Merge" />
+                  </Expression>
+                  <Expression xsi:type="MemberSelector">
+                    <Selector>Value.Image</Selector>
+                  </Expression>
+                  <Expression xsi:type="WorkflowOutput" />
+                </Nodes>
+                <Edges>
+                  <Edge From="0" To="2" Label="Source1" />
+                  <Edge From="1" To="2" Label="Source2" />
+                  <Edge From="2" To="3" Label="Source1" />
+                  <Edge From="3" To="4" Label="Source1" />
+                  <Edge From="4" To="5" Label="Source1" />
+                  <Edge From="5" To="6" Label="Source1" />
+                </Edges>
+              </Workflow>
+            </Expression>
+            <Expression xsi:type="GroupWorkflow">
+              <Name>CameraPipeline</Name>
+              <Workflow>
+                <Nodes>
+                  <Expression xsi:type="WorkflowInput">
+                    <Name>Source1</Name>
+                  </Expression>
+                  <Expression xsi:type="ExternalizedMapping">
+                    <Property Name="Source" />
+                    <Property Name="Destination" />
+                    <Property Name="Size" />
+                    <Property Name="VignetteImageFileName" />
+                  </Expression>
+                  <Expression xsi:type="ExternalizedMapping">
+                    <Property Name="CameraName" />
+                  </Expression>
+                  <Expression xsi:type="rx:Defer">
+                    <Workflow>
+                      <Nodes>
+                        <Expression xsi:type="SubscribeSubject">
+                          <Name>FrameEvents</Name>
+                        </Expression>
+                        <Expression xsi:type="ExternalizedMapping">
+                          <Property Name="Value" DisplayName="CameraName" />
+                        </Expression>
+                        <Expression xsi:type="rx:Condition">
+                          <Workflow>
+                            <Nodes>
+                              <Expression xsi:type="WorkflowInput">
+                                <Name>Source1</Name>
+                              </Expression>
+                              <Expression xsi:type="MemberSelector">
+                                <Selector>Key.Item1</Selector>
+                              </Expression>
+                              <Expression xsi:type="ExternalizedMapping">
+                                <Property Name="Value" />
+                              </Expression>
+                              <Expression xsi:type="Equal">
+                                <Operand xsi:type="WorkflowProperty" TypeArguments="p1:CameraName">
+                                  <Value>Center</Value>
+                                </Operand>
+                              </Expression>
+                              <Expression xsi:type="WorkflowOutput" />
+                            </Nodes>
+                            <Edges>
+                              <Edge From="0" To="1" Label="Source1" />
+                              <Edge From="1" To="3" Label="Source1" />
+                              <Edge From="2" To="3" Label="Source2" />
+                              <Edge From="3" To="4" Label="Source1" />
+                            </Edges>
+                          </Workflow>
+                        </Expression>
+                        <Expression xsi:type="Combinator">
+                          <Combinator xsi:type="rx:Take">
+                            <rx:Count>1</rx:Count>
+                          </Combinator>
+                        </Expression>
+                        <Expression xsi:type="rx:AsyncSubject">
+                          <Name>SelectedCamera</Name>
+                        </Expression>
+                        <Expression xsi:type="SubscribeSubject">
+                          <Name>SelectedCamera</Name>
+                        </Expression>
+                        <Expression xsi:type="Combinator">
+                          <Combinator xsi:type="rx:Merge" />
+                        </Expression>
+                        <Expression xsi:type="Combinator">
+                          <Combinator xsi:type="rx:ObserveOn">
+                            <rx:Scheduler>TaskPoolScheduler</rx:Scheduler>
+                          </Combinator>
+                        </Expression>
+                        <Expression xsi:type="rx:PublishSubject">
+                          <Name>Image</Name>
+                        </Expression>
+                        <Expression xsi:type="SubscribeSubject">
+                          <Name>Image</Name>
+                        </Expression>
+                        <Expression xsi:type="ExternalizedMapping">
+                          <Property Name="VignetteImageFileName" />
+                        </Expression>
+                        <Expression xsi:type="ExternalizedMapping">
+                          <Property Name="Value" DisplayName="Source" />
+                        </Expression>
+                        <Expression xsi:type="PropertySource" TypeArguments="p2:ContoursPerspectiveTransform,p3:Point2f[]">
+                          <MemberName>Source</MemberName>
+                          <Value>
+                            <Point2f>
+                              <X>502.35</X>
+                              <Y>403.916748</Y>
+                            </Point2f>
+                            <Point2f>
+                              <X>441.15</X>
+                              <Y>1668.44006</Y>
+                            </Point2f>
+                            <Point2f>
+                              <X>1907.4</X>
+                              <Y>1619.72644</Y>
+                            </Point2f>
+                            <Point2f>
+                              <X>1880.625</X>
+                              <Y>470.897919</Y>
+                            </Point2f>
+                          </Value>
+                        </Expression>
+                        <Expression xsi:type="PropertyMapping">
+                          <PropertyMappings>
+                            <Property Name="Source" />
+                          </PropertyMappings>
+                        </Expression>
+                        <Expression xsi:type="ExternalizedMapping">
+                          <Property Name="Value" DisplayName="Destination" />
+                        </Expression>
+                        <Expression xsi:type="PropertySource" TypeArguments="p2:ContoursPerspectiveTransform,p3:Point2f[]">
+                          <MemberName>Destination</MemberName>
+                          <Value>
+                            <Point2f>
+                              <X>100</X>
+                              <Y>100</Y>
+                            </Point2f>
+                            <Point2f>
+                              <X>100</X>
+                              <Y>2770</Y>
+                            </Point2f>
+                            <Point2f>
+                              <X>3245</X>
+                              <Y>2770</Y>
+                            </Point2f>
+                            <Point2f>
+                              <X>3245</X>
+                              <Y>100</Y>
+                            </Point2f>
+                          </Value>
+                        </Expression>
+                        <Expression xsi:type="PropertyMapping">
+                          <PropertyMappings>
+                            <Property Name="Destination" />
+                          </PropertyMappings>
+                        </Expression>
+                        <Expression xsi:type="ExternalizedMapping">
+                          <Property Name="Value" DisplayName="Size" />
+                        </Expression>
+                        <Expression xsi:type="PropertySource" TypeArguments="p2:ContoursPerspectiveTransform,p3:Size">
+                          <MemberName>Size</MemberName>
+                          <Value>
+                            <Width>3345</Width>
+                            <Height>2870</Height>
+                          </Value>
+                        </Expression>
+                        <Expression xsi:type="PropertyMapping">
+                          <PropertyMappings>
+                            <Property Name="Size" />
+                          </PropertyMappings>
+                        </Expression>
+                        <Expression xsi:type="harp:ConvertTimestamped">
+                          <Name>ImageHomography</Name>
+                          <Workflow>
+                            <Nodes>
+                              <Expression xsi:type="WorkflowInput">
+                                <Name>Source1</Name>
+                              </Expression>
+                              <Expression xsi:type="MemberSelector">
+                                <Selector>Image</Selector>
+                              </Expression>
+                              <Expression xsi:type="ExternalizedMapping">
+                                <Property Name="VignetteImageFileName" />
+                              </Expression>
+                              <Expression xsi:type="IncludeWorkflow" Path="Extensions\NormalizedImage.bonsai">
+                                <VignetteImageFileName>Y:\phields\config\4mmVigneting2.png</VignetteImageFileName>
+                              </Expression>
+                              <Expression xsi:type="ExternalizedMapping">
+                                <Property Name="Source" />
+                                <Property Name="Size" />
+                                <Property Name="Destination" />
+                              </Expression>
+                              <Expression xsi:type="IncludeWorkflow" Path="Extensions\Homography.bonsai">
+                                <Source>
+                                  <Point2f>
+                                    <X>502.35</X>
+                                    <Y>403.916748</Y>
+                                  </Point2f>
+                                  <Point2f>
+                                    <X>441.15</X>
+                                    <Y>1668.44006</Y>
+                                  </Point2f>
+                                  <Point2f>
+                                    <X>1907.4</X>
+                                    <Y>1619.72644</Y>
+                                  </Point2f>
+                                  <Point2f>
+                                    <X>1880.625</X>
+                                    <Y>470.897919</Y>
+                                  </Point2f>
+                                </Source>
+                                <Size>
+                                  <Width>3345</Width>
+                                  <Height>2870</Height>
+                                </Size>
+                                <Destination>
+                                  <Point2f>
+                                    <X>100</X>
+                                    <Y>100</Y>
+                                  </Point2f>
+                                  <Point2f>
+                                    <X>100</X>
+                                    <Y>2770</Y>
+                                  </Point2f>
+                                  <Point2f>
+                                    <X>3245</X>
+                                    <Y>2770</Y>
+                                  </Point2f>
+                                  <Point2f>
+                                    <X>3245</X>
+                                    <Y>100</Y>
+                                  </Point2f>
+                                </Destination>
+                              </Expression>
+                              <Expression xsi:type="WorkflowOutput" />
+                            </Nodes>
+                            <Edges>
+                              <Edge From="0" To="1" Label="Source1" />
+                              <Edge From="1" To="3" Label="Source1" />
+                              <Edge From="2" To="3" Label="Source2" />
+                              <Edge From="3" To="5" Label="Source1" />
+                              <Edge From="4" To="5" Label="Source2" />
+                              <Edge From="5" To="6" Label="Source1" />
+                            </Edges>
+                          </Workflow>
+                        </Expression>
+                        <Expression xsi:type="WorkflowOutput" />
+                      </Nodes>
+                      <Edges>
+                        <Edge From="0" To="2" Label="Source1" />
+                        <Edge From="1" To="2" Label="Source2" />
+                        <Edge From="2" To="3" Label="Source1" />
+                        <Edge From="3" To="4" Label="Source1" />
+                        <Edge From="5" To="6" Label="Source1" />
+                        <Edge From="6" To="7" Label="Source1" />
+                        <Edge From="7" To="8" Label="Source1" />
+                        <Edge From="9" To="20" Label="Source1" />
+                        <Edge From="10" To="20" Label="Source2" />
+                        <Edge From="11" To="12" Label="Source1" />
+                        <Edge From="12" To="13" Label="Source1" />
+                        <Edge From="13" To="20" Label="Source3" />
+                        <Edge From="14" To="15" Label="Source1" />
+                        <Edge From="15" To="16" Label="Source1" />
+                        <Edge From="16" To="20" Label="Source4" />
+                        <Edge From="17" To="18" Label="Source1" />
+                        <Edge From="18" To="19" Label="Source1" />
+                        <Edge From="19" To="20" Label="Source5" />
+                        <Edge From="20" To="21" Label="Source1" />
+                      </Edges>
+                    </Workflow>
+                  </Expression>
+                  <Expression xsi:type="ExternalizedMapping">
+                    <Property Name="Name" DisplayName="OutputSubject" Category="Subject" />
+                  </Expression>
+                  <Expression xsi:type="rx:PublishSubject">
+                    <Name>cam0</Name>
+                  </Expression>
+                  <Expression xsi:type="MemberSelector">
+                    <Selector>Value</Selector>
+                  </Expression>
+                  <Expression xsi:type="WorkflowOutput" />
+                </Nodes>
+                <Edges>
+                  <Edge From="1" To="3" Label="Source1" />
+                  <Edge From="2" To="3" Label="Source2" />
+                  <Edge From="3" To="5" Label="Source1" />
+                  <Edge From="4" To="5" Label="Source2" />
+                  <Edge From="5" To="6" Label="Source1" />
+                  <Edge From="6" To="7" Label="Source1" />
+                </Edges>
+              </Workflow>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:BufferTime">
+                <rx:TimeSpan>PT1S</rx:TimeSpan>
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Count</Selector>
+            </Expression>
+            <Expression xsi:type="ExternalizedMapping">
+              <Property Name="CameraName" DisplayName="StreamId1" />
+            </Expression>
+            <Expression xsi:type="ExternalizedMapping">
+              <Property Name="RegistrationCamera" />
+            </Expression>
+            <Expression xsi:type="IncludeWorkflow" Path="Extensions\GetCameras.bonsai">
+              <CameraName>North</CameraName>
+              <RegistrationCamera>cam0</RegistrationCamera>
+            </Expression>
+            <Expression xsi:type="ExternalizedMapping">
+              <Property Name="KeepArea" Description="The area in pixels at or above which a blob is kept whatever its shape, in every camera. Zero applies the shape tests to every blob." />
+              <Property Name="RejectClass" Description="The index of the model class that marks a blob as not an animal, in every camera, or -1 to drop none." />
+            </Expression>
+            <Expression xsi:type="IncludeWorkflow" Path="Extensions\CameraPipeline3.bonsai">
+              <CameraName>North</CameraName>
+              <RegistrationCamera>cam0</RegistrationCamera>
+              <VignetteImageFileName>Y:\phields\config\4mmVigneting2.png</VignetteImageFileName>
+              <Source>
+                <Point2f>
+                  <X>58.65</X>
+                  <Y>550.0575</Y>
+                </Point2f>
+                <Point2f>
+                  <X>66.3</X>
+                  <Y>1631.905</Y>
+                </Point2f>
+                <Point2f>
+                  <X>2204.475</X>
+                  <Y>1613.637</Y>
+                </Point2f>
+                <Point2f>
+                  <X>2203.2</X>
+                  <Y>570.3548</Y>
+                </Point2f>
+              </Source>
+              <Destination>
+                <Point2f>
+                  <X>290</X>
+                  <Y>210</Y>
+                </Point2f>
+                <Point2f>
+                  <X>290</X>
+                  <Y>1490</Y>
+                </Point2f>
+                <Point2f>
+                  <X>2871</X>
+                  <Y>1490</Y>
+                </Point2f>
+                <Point2f>
+                  <X>2871</X>
+                  <Y>210</Y>
+                </Point2f>
+              </Destination>
+              <Size>
+                <Width>3345</Width>
+                <Height>2870</Height>
+              </Size>
+              <ThresholdValue>110</ThresholdValue>
+              <MinArea>500</MinArea>
+              <MaxArea>20000</MaxArea>
+              <MinDensity>0.7</MinDensity>
+              <MaxElongation>5</MaxElongation>
+              <KeepArea>3000</KeepArea>
+              <ModelPath>..\..\model\identity.onnx</ModelPath>
+              <ExecutionProvider>Cuda</ExecutionProvider>
+              <ThreadCount>2</ThreadCount>
+              <CudaLibraryPath>..\..\.bonsai\Libraries\cuda12</CudaLibraryPath>
+              <Interval>1</Interval>
+              <Phase>4</Phase>
+              <CameraIndex>5</CameraIndex>
+              <EdgeBand>100</EdgeBand>
+              <FloorMargin>0</FloorMargin>
+              <VoteDistance>0</VoteDistance>
+              <RejectClass>-1</RejectClass>
+              <FocalLength>1159.4</FocalLength>
+              <ImageSize>
+                <Width>2448</Width>
+                <Height>2048</Height>
+              </ImageSize>
+              <OutputSubject>cam1</OutputSubject>
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="IncludeWorkflow" Path="Extensions\CameraPipeline.bonsai">
+                <MinArea>500</MinArea>
+                <MinDensity>0.7</MinDensity>
+                <MaxElongation>5</MaxElongation>
+                <Source>
+                  <Point2f>
+                    <X>58.65</X>
+                    <Y>550.0575</Y>
+                  </Point2f>
+                  <Point2f>
+                    <X>66.3</X>
+                    <Y>1631.905</Y>
+                  </Point2f>
+                  <Point2f>
+                    <X>2204.475</X>
+                    <Y>1613.637</Y>
+                  </Point2f>
+                  <Point2f>
+                    <X>2203.2</X>
+                    <Y>570.3548</Y>
+                  </Point2f>
+                </Source>
+                <Destination>
+                  <Point2f>
+                    <X>290</X>
+                    <Y>210</Y>
+                  </Point2f>
+                  <Point2f>
+                    <X>290</X>
+                    <Y>1490</Y>
+                  </Point2f>
+                  <Point2f>
+                    <X>2871</X>
+                    <Y>1490</Y>
+                  </Point2f>
+                  <Point2f>
+                    <X>2871</X>
+                    <Y>210</Y>
+                  </Point2f>
+                </Destination>
+                <VignetteImageFileName>Y:\phields\config\4mmVigneting2.png</VignetteImageFileName>
+                <OutputImage>NorthImage</OutputImage>
+                <ThresholdValue>100</ThresholdValue>
+                <OutputSubject>cam1</OutputSubject>
+                <Size>
+                  <Width>3345</Width>
+                  <Height>2870</Height>
+                </Size>
+                <Skip>50</Skip>
+                <MaxArea>20000</MaxArea>
+                <ModelPath>..\..\model\identity.onnx</ModelPath>
+                <ExecutionProvider>Cuda</ExecutionProvider>
+                <ThreadCount>2</ThreadCount>
+                <CudaLibraryPath>..\..\.bonsai\Libraries\cuda12</CudaLibraryPath>
+                <ClassifyInterval>1</ClassifyInterval>
+                <ClassifyPhase>4</ClassifyPhase>
+                <CameraIndex>1</CameraIndex>
+                <EdgeBand>100</EdgeBand>
+                <FloorMargin>0</FloorMargin>
+                <VoteDistance>0</VoteDistance>
+                <ObservationSubject>obs1</ObservationSubject>
+                <RejectClass>-1</RejectClass>
+                <CameraName>North</CameraName>
+              </Builder>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:BufferTime">
+                <rx:TimeSpan>PT1S</rx:TimeSpan>
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Count</Selector>
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="ExternalizedMapping">
+                <Property Name="CameraName" DisplayName="StreamId2" />
+              </Builder>
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="IncludeWorkflow" Path="Extensions\GetCameras.bonsai">
+                <CameraName>South</CameraName>
+                <RegistrationCamera>cam0</RegistrationCamera>
+              </Builder>
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="IncludeWorkflow" Path="Extensions\CameraPipeline3.bonsai">
+                <CameraName>South</CameraName>
+                <RegistrationCamera>cam0</RegistrationCamera>
+                <VignetteImageFileName>Y:\phields\config\4mmVigneting2.png</VignetteImageFileName>
+                <Source>
+                  <Point2f>
+                    <X>207.825</X>
+                    <Y>401.887024</Y>
+                  </Point2f>
+                  <Point2f>
+                    <X>218.025</X>
+                    <Y>1487.79382</Y>
+                  </Point2f>
+                  <Point2f>
+                    <X>2324.955</X>
+                    <Y>1480.28235</Y>
+                  </Point2f>
+                  <Point2f>
+                    <X>2344.801</X>
+                    <Y>450.25882</Y>
+                  </Point2f>
+                </Source>
+                <Destination>
+                  <Point2f>
+                    <X>471.908722</X>
+                    <Y>1385.2312</Y>
+                  </Point2f>
+                  <Point2f>
+                    <X>482.318451</X>
+                    <Y>2658.48267</Y>
+                  </Point2f>
+                  <Point2f>
+                    <X>3050</X>
+                    <Y>2656</Y>
+                  </Point2f>
+                  <Point2f>
+                    <X>3050</X>
+                    <Y>1390</Y>
+                  </Point2f>
+                </Destination>
+                <Size>
+                  <Width>3345</Width>
+                  <Height>2870</Height>
+                </Size>
+                <ThresholdValue>110</ThresholdValue>
+                <MinArea>500</MinArea>
+                <MaxArea>20000</MaxArea>
+                <MinDensity>0.7</MinDensity>
+                <MaxElongation>5</MaxElongation>
+                <KeepArea>3000</KeepArea>
+                <ModelPath>..\..\model\identity.onnx</ModelPath>
+                <ExecutionProvider>Cuda</ExecutionProvider>
+                <ThreadCount>2</ThreadCount>
+                <CudaLibraryPath>..\..\.bonsai\Libraries\cuda12</CudaLibraryPath>
+                <Interval>1</Interval>
+                <Phase>4</Phase>
+                <CameraIndex>2</CameraIndex>
+                <EdgeBand>100</EdgeBand>
+                <FloorMargin>0</FloorMargin>
+                <VoteDistance>0</VoteDistance>
+                <RejectClass>-1</RejectClass>
+                <FocalLength>1159.4</FocalLength>
+                <ImageSize>
+                  <Width>2448</Width>
+                  <Height>2048</Height>
+                </ImageSize>
+                <OutputSubject>cam2</OutputSubject>
+              </Builder>
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="Combinator">
+                <Combinator xsi:type="rx:BufferTime">
+                  <rx:TimeSpan>PT1S</rx:TimeSpan>
+                </Combinator>
+              </Builder>
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="MemberSelector">
+                <Selector>Count</Selector>
+              </Builder>
+            </Expression>
+            <Expression xsi:type="ExternalizedMapping">
+              <Property Name="CameraName" DisplayName="StreamId3" />
+            </Expression>
+            <Expression xsi:type="IncludeWorkflow" Path="Extensions\GetCameras.bonsai">
+              <CameraName>West</CameraName>
+              <RegistrationCamera>cam0</RegistrationCamera>
+            </Expression>
+            <Expression xsi:type="IncludeWorkflow" Path="Extensions\CameraPipeline3.bonsai">
+              <CameraName>West</CameraName>
+              <RegistrationCamera>cam0</RegistrationCamera>
+              <VignetteImageFileName>Y:\phields\config\4mmVigneting2.png</VignetteImageFileName>
+              <Source>
+                <Point2f>
+                  <X>115.106606</X>
+                  <Y>1379.38818</Y>
+                </Point2f>
+                <Point2f>
+                  <X>2357.701</X>
+                  <Y>1383.90588</Y>
+                </Point2f>
+                <Point2f>
+                  <X>2332.89331</X>
+                  <Y>75.29412</Y>
+                </Point2f>
+                <Point2f>
+                  <X>126.021889</X>
+                  <Y>97.8823547</Y>
+                </Point2f>
+              </Source>
+              <Destination>
+                <Point2f>
+                  <X>100</X>
+                  <Y>100</Y>
+                </Point2f>
+                <Point2f>
+                  <X>100</X>
+                  <Y>2770</Y>
+                </Point2f>
+                <Point2f>
+                  <X>1672.5</X>
+                  <Y>2770</Y>
+                </Point2f>
+                <Point2f>
+                  <X>1672.5</X>
+                  <Y>100</Y>
+                </Point2f>
+              </Destination>
+              <Size>
+                <Width>3345</Width>
+                <Height>2870</Height>
+              </Size>
+              <ThresholdValue>110</ThresholdValue>
+              <MinArea>500</MinArea>
+              <MaxArea>20000</MaxArea>
+              <MinDensity>0.7</MinDensity>
+              <MaxElongation>5</MaxElongation>
+              <KeepArea>3000</KeepArea>
+              <ModelPath>..\..\model\identity.onnx</ModelPath>
+              <ExecutionProvider>Cuda</ExecutionProvider>
+              <ThreadCount>2</ThreadCount>
+              <CudaLibraryPath>..\..\.bonsai\Libraries\cuda12</CudaLibraryPath>
+              <Interval>1</Interval>
+              <Phase>4</Phase>
+              <CameraIndex>3</CameraIndex>
+              <EdgeBand>100</EdgeBand>
+              <FloorMargin>0</FloorMargin>
+              <VoteDistance>0</VoteDistance>
+              <RejectClass>-1</RejectClass>
+              <FocalLength>1159.4</FocalLength>
+              <ImageSize>
+                <Width>2448</Width>
+                <Height>2048</Height>
+              </ImageSize>
+              <OutputSubject>cam3</OutputSubject>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:BufferTime">
+                <rx:TimeSpan>PT1S</rx:TimeSpan>
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Count</Selector>
+            </Expression>
+            <Expression xsi:type="ExternalizedMapping">
+              <Property Name="CameraName" DisplayName="StreamId4" />
+            </Expression>
+            <Expression xsi:type="IncludeWorkflow" Path="Extensions\GetCameras.bonsai">
+              <CameraName>East</CameraName>
+              <RegistrationCamera>cam0</RegistrationCamera>
+            </Expression>
+            <Expression xsi:type="IncludeWorkflow" Path="Extensions\CameraPipeline3.bonsai">
+              <CameraName>East</CameraName>
+              <RegistrationCamera>cam0</RegistrationCamera>
+              <VignetteImageFileName>Y:\phields\config\4mmVigneting2.png</VignetteImageFileName>
+              <Source>
+                <Point2f>
+                  <X>2335.87036</X>
+                  <Y>203.294113</Y>
+                </Point2f>
+                <Point2f>
+                  <X>139.914063</X>
+                  <Y>140.047058</Y>
+                </Point2f>
+                <Point2f>
+                  <X>129.991089</X>
+                  <Y>1466.72937</Y>
+                </Point2f>
+                <Point2f>
+                  <X>2333.88574</X>
+                  <Y>1466.72937</Y>
+                </Point2f>
+              </Source>
+              <Destination>
+                <Point2f>
+                  <X>1672.5</X>
+                  <Y>100</Y>
+                </Point2f>
+                <Point2f>
+                  <X>1672.5</X>
+                  <Y>2770</Y>
+                </Point2f>
+                <Point2f>
+                  <X>3245</X>
+                  <Y>2770</Y>
+                </Point2f>
+                <Point2f>
+                  <X>3245</X>
+                  <Y>100</Y>
+                </Point2f>
+              </Destination>
+              <Size>
+                <Width>3345</Width>
+                <Height>2870</Height>
+              </Size>
+              <ThresholdValue>110</ThresholdValue>
+              <MinArea>500</MinArea>
+              <MaxArea>20000</MaxArea>
+              <MinDensity>0.7</MinDensity>
+              <MaxElongation>5</MaxElongation>
+              <KeepArea>3000</KeepArea>
+              <ModelPath>..\..\model\identity.onnx</ModelPath>
+              <ExecutionProvider>Cuda</ExecutionProvider>
+              <ThreadCount>2</ThreadCount>
+              <CudaLibraryPath>..\..\.bonsai\Libraries\cuda12</CudaLibraryPath>
+              <Interval>1</Interval>
+              <Phase>4</Phase>
+              <CameraIndex>4</CameraIndex>
+              <EdgeBand>100</EdgeBand>
+              <FloorMargin>0</FloorMargin>
+              <VoteDistance>0</VoteDistance>
+              <RejectClass>-1</RejectClass>
+              <FocalLength>1159.4</FocalLength>
+              <ImageSize>
+                <Width>2448</Width>
+                <Height>2048</Height>
+              </ImageSize>
+              <OutputSubject>cam4</OutputSubject>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:BufferTime">
+                <rx:TimeSpan>PT1S</rx:TimeSpan>
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Count</Selector>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:CombineLatest" />
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:SampleInterval">
+                <rx:Interval>PT0.05S</rx:Interval>
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="zg:RollingGraphBuilder">
+              <zg:SymbolType>None</zg:SymbolType>
+              <zg:LineWidth>1</zg:LineWidth>
+              <zg:CurveSettings />
+              <zg:Capacity xsi:nil="true" />
+              <zg:Min xsi:nil="true" />
+              <zg:Max xsi:nil="true" />
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="SubscribeSubject">
+                <Name>cam0</Name>
+              </Builder>
+            </Expression>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>cam1</Name>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="p2:TimedObservations" />
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="SubscribeSubject">
+                <Name>cam2</Name>
+              </Builder>
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="Combinator">
+                <Combinator xsi:type="p2:TimedObservations" />
+              </Builder>
+            </Expression>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>cam3</Name>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="p2:TimedObservations" />
+            </Expression>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>cam4</Name>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="p2:TimedObservations" />
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:Zip" />
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:ObserveOn">
+                <rx:Scheduler>TaskPoolScheduler</rx:Scheduler>
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="p2:TrackAnimalIdentities">
+                <p2:AnimalCount>4</p2:AnimalCount>
+                <p2:ReferenceArea>0</p2:ReferenceArea>
+                <p2:ConfidenceThreshold>0.6</p2:ConfidenceThreshold>
+                <p2:MinimumQuality>0.05</p2:MinimumQuality>
+                <p2:MeasurementNoise>10</p2:MeasurementNoise>
+                <p2:AccelerationNoise>1000</p2:AccelerationNoise>
+                <p2:InitialSpeedNoise>200</p2:InitialSpeedNoise>
+                <p2:GateThreshold>9.21</p2:GateThreshold>
+                <p2:MaximumDistance>250</p2:MaximumDistance>
+                <p2:LostSpeed>200</p2:LostSpeed>
+                <p2:RevivalDelay>2</p2:RevivalDelay>
+                <p2:MergeFactor>3</p2:MergeFactor>
+                <p2:SmallFactor>0.5</p2:SmallFactor>
+                <p2:JoinOverlap>0.5</p2:JoinOverlap>
+                <p2:ClusterDistance>60</p2:ClusterDistance>
+                <p2:FrameRate>50</p2:FrameRate>
+                <p2:HeadingSpeed>50</p2:HeadingSpeed>
+                <p2:Motion>ConstantVelocity</p2:Motion>
+                <p2:AccelerationStepNoise>200</p2:AccelerationStepNoise>
+                <p2:InitialAccelerationNoise>1000</p2:InitialAccelerationNoise>
+                <p2:AnimalHeight>0</p2:AnimalHeight>
+                <p2:ExplainedDistance>0</p2:ExplainedDistance>
+                <p2:ReviveWithinReach>true</p2:ReviveWithinReach>
+                <p2:ContactsFromTracks>true</p2:ContactsFromTracks>
+                <p2:RecoverInFrame>true</p2:RecoverInFrame>
+                <p2:JumpOnRecovery>false</p2:JumpOnRecovery>
+                <p2:ContactAreaFactor>1.3</p2:ContactAreaFactor>
+                <p2:Pose>true</p2:Pose>
+                <p2:BodyEndUpdates>true</p2:BodyEndUpdates>
+                <p2:HeadingFromMotion>true</p2:HeadingFromMotion>
+                <p2:EstimateHeight>false</p2:EstimateHeight>
+                <p2:InitialHeight>20</p2:InitialHeight>
+                <p2:MaximumHeight>80</p2:MaximumHeight>
+                <p2:AngularAccelerationNoise>40</p2:AngularAccelerationNoise>
+                <p2:LengthNoise>10</p2:LengthNoise>
+                <p2:AsymmetryNoise>5</p2:AsymmetryNoise>
+                <p2:HeightNoise>5</p2:HeightNoise>
+                <p2:EndNoise>15</p2:EndNoise>
+                <p2:MinimumElongation>1.5</p2:MinimumElongation>
+                <p2:HeadingNoise>0.35</p2:HeadingNoise>
+                <p2:FlipDistance>40</p2:FlipDistance>
+                <p2:ClassNames>animal_0,animal_1,animal_2,animal_3,other</p2:ClassNames>
+                <p2:Identities>0,1,2,3</p2:Identities>
+                <p2:VoteHalfLife>1</p2:VoteHalfLife>
+                <p2:VoteMargin>4</p2:VoteMargin>
+                <p2:MinimumVoteMass>2</p2:MinimumVoteMass>
+                <p2:VoteIsolation>80</p2:VoteIsolation>
+                <p2:VoteAreaFactor>1.3</p2:VoteAreaFactor>
+                <p2:VoteMinimumSpeed>25</p2:VoteMinimumSpeed>
+                <p2:SlowVoteWeight>1</p2:SlowVoteWeight>
+                <p2:Combination>Mean</p2:Combination>
+                <p2:ForgetAfter>2</p2:ForgetAfter>
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="Combinator">
+                <Combinator xsi:type="rx:WithLatestFrom" />
+              </Builder>
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="Combinator">
+                <Combinator xsi:type="p2:DrawIdentityTracks">
+                  <p2:Thickness>4</p2:Thickness>
+                  <p2:Radius>40</p2:Radius>
+                  <p2:FontScale>1.5</p2:FontScale>
+                  <p2:TrailLength>50</p2:TrailLength>
+                  <p2:Scale>1</p2:Scale>
+                  <p2:DrawUnassigned>false</p2:DrawUnassigned>
+                </Combinator>
+              </Builder>
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="Combinator">
+                <Combinator xsi:type="cv:VideoWriter">
+                  <cv:FileName>identity_tracked.avi</cv:FileName>
+                  <cv:Suffix>None</cv:Suffix>
+                  <cv:Buffered>true</cv:Buffered>
+                  <cv:Overwrite>true</cv:Overwrite>
+                  <cv:FourCC>FMP4</cv:FourCC>
+                  <cv:FrameRate>20</cv:FrameRate>
+                  <cv:FrameSize>
+                    <cv:Width>0</cv:Width>
+                    <cv:Height>0</cv:Height>
+                  </cv:FrameSize>
+                  <cv:ResizeInterpolation>NearestNeighbor</cv:ResizeInterpolation>
+                </Combinator>
+              </Builder>
+            </Expression>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>cam1</Name>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Value.Item1</Selector>
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="SubscribeSubject">
+                <Name>cam2</Name>
+              </Builder>
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="MemberSelector">
+                <Selector>Value.Item1</Selector>
+              </Builder>
+            </Expression>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>cam3</Name>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Value.Item1</Selector>
+            </Expression>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>cam4</Name>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Value.Item1</Selector>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:Zip" />
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:WithLatestFrom" />
+            </Expression>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>cam1</Name>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Value.Item2</Selector>
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="SubscribeSubject">
+                <Name>cam2</Name>
+              </Builder>
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="MemberSelector">
+                <Selector>Value.Item2</Selector>
+              </Builder>
+            </Expression>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>cam3</Name>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Value.Item2</Selector>
+            </Expression>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>cam4</Name>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Value.Item2</Selector>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:Zip" />
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:WithLatestFrom" />
+            </Expression>
+            <Expression xsi:type="p2:IdentityTrackViewBuilder">
+              <p2:ImageSelector />
+              <p2:ContourSelector />
+              <p2:TrackSelector />
+              <p2:Scale>1</p2:Scale>
+              <p2:DisplayScale>0.5</p2:DisplayScale>
+              <p2:MatchDistance>250</p2:MatchDistance>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Timestamp</Selector>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:ElementIndex" />
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Index</Selector>
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="MemberSelector">
+                <Selector>Timestamp</Selector>
+              </Builder>
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="Combinator">
+                <Combinator xsi:type="rx:ElementIndex" />
+              </Builder>
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="MemberSelector">
+                <Selector>Index</Selector>
+              </Builder>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Timestamp</Selector>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:ElementIndex" />
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Index</Selector>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Timestamp</Selector>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:ElementIndex" />
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Index</Selector>
+            </Expression>
+            <Expression xsi:type="Disable">
+              <Builder xsi:type="Combinator">
+                <Combinator xsi:type="rx:Zip" />
+              </Builder>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:CombineLatest" />
+            </Expression>
+            <Expression xsi:type="zg:RollingGraphBuilder">
+              <zg:SymbolType>None</zg:SymbolType>
+              <zg:LineWidth>1</zg:LineWidth>
+              <zg:CurveSettings />
+              <zg:Capacity xsi:nil="true" />
+              <zg:Min xsi:nil="true" />
+              <zg:Max xsi:nil="true" />
+            </Expression>
+          </Nodes>
+          <Edges>
+            <Edge From="5" To="6" Label="Source1" />
+            <Edge From="6" To="13" Label="Source1" />
+            <Edge From="7" To="8" Label="Source1" />
+            <Edge From="8" To="13" Label="Source2" />
+            <Edge From="9" To="10" Label="Source1" />
+            <Edge From="10" To="13" Label="Source3" />
+            <Edge From="11" To="12" Label="Source1" />
+            <Edge From="12" To="13" Label="Source4" />
+            <Edge From="13" To="14" Label="Source1" />
+            <Edge From="14" To="15" Label="Source1" />
+            <Edge From="14" To="17" Label="Source1" />
+            <Edge From="15" To="16" Label="Source1" />
+            <Edge From="16" To="19" Label="Source1" />
+            <Edge From="17" To="18" Label="Source1" />
+            <Edge From="18" To="19" Label="Source2" />
+            <Edge From="19" To="20" Label="Source1" />
+            <Edge From="21" To="22" Label="Source1" />
+            <Edge From="22" To="23" Label="Source1" />
+            <Edge From="24" To="25" Label="Source1" />
+            <Edge From="25" To="26" Label="Source1" />
+            <Edge From="26" To="27" Label="Source1" />
+            <Edge From="27" To="51" Label="Source1" />
+            <Edge From="28" To="30" Label="Source1" />
+            <Edge From="28" To="32" Label="Source2" />
+            <Edge From="29" To="30" Label="Source2" />
+            <Edge From="29" To="32" Label="Source3" />
+            <Edge From="29" To="37" Label="Source2" />
+            <Edge From="29" To="38" Label="Source3" />
+            <Edge From="29" To="42" Label="Source2" />
+            <Edge From="29" To="47" Label="Source2" />
+            <Edge From="30" To="32" Label="Source1" />
+            <Edge From="31" To="32" Label="Source4" />
+            <Edge From="31" To="43" Label="Source3" />
+            <Edge From="31" To="48" Label="Source3" />
+            <Edge From="32" To="33" Label="Source1" />
+            <Edge From="33" To="34" Label="Source1" />
+            <Edge From="34" To="35" Label="Source1" />
+            <Edge From="35" To="51" Label="Source2" />
+            <Edge From="36" To="37" Label="Source1" />
+            <Edge From="36" To="38" Label="Source2" />
+            <Edge From="37" To="38" Label="Source1" />
+            <Edge From="38" To="39" Label="Source1" />
+            <Edge From="39" To="40" Label="Source1" />
+            <Edge From="40" To="51" Label="Source3" />
+            <Edge From="41" To="42" Label="Source1" />
+            <Edge From="41" To="43" Label="Source2" />
+            <Edge From="42" To="43" Label="Source1" />
+            <Edge From="43" To="44" Label="Source1" />
+            <Edge From="44" To="45" Label="Source1" />
+            <Edge From="45" To="51" Label="Source4" />
+            <Edge From="46" To="47" Label="Source1" />
+            <Edge From="46" To="48" Label="Source2" />
+            <Edge From="47" To="48" Label="Source1" />
+            <Edge From="48" To="49" Label="Source1" />
+            <Edge From="49" To="50" Label="Source1" />
+            <Edge From="50" To="51" Label="Source5" />
+            <Edge From="51" To="52" Label="Source1" />
+            <Edge From="52" To="53" Label="Source1" />
+            <Edge From="54" To="66" Label="Source1" />
+            <Edge From="55" To="56" Label="Source1" />
+            <Edge From="56" To="63" Label="Source1" />
+            <Edge From="56" To="90" Label="Source1" />
+            <Edge From="57" To="58" Label="Source1" />
+            <Edge From="58" To="63" Label="Source2" />
+            <Edge From="58" To="93" Label="Source1" />
+            <Edge From="59" To="60" Label="Source1" />
+            <Edge From="60" To="63" Label="Source3" />
+            <Edge From="60" To="96" Label="Source1" />
+            <Edge From="61" To="62" Label="Source1" />
+            <Edge From="62" To="63" Label="Source4" />
+            <Edge From="62" To="99" Label="Source1" />
+            <Edge From="63" To="64" Label="Source1" />
+            <Edge From="64" To="65" Label="Source1" />
+            <Edge From="65" To="66" Label="Source2" />
+            <Edge From="65" To="78" Label="Source1" />
+            <Edge From="66" To="67" Label="Source1" />
+            <Edge From="67" To="68" Label="Source1" />
+            <Edge From="69" To="70" Label="Source1" />
+            <Edge From="70" To="77" Label="Source1" />
+            <Edge From="71" To="72" Label="Source1" />
+            <Edge From="72" To="77" Label="Source2" />
+            <Edge From="73" To="74" Label="Source1" />
+            <Edge From="74" To="77" Label="Source3" />
+            <Edge From="75" To="76" Label="Source1" />
+            <Edge From="76" To="77" Label="Source4" />
+            <Edge From="77" To="78" Label="Source2" />
+            <Edge From="78" To="88" Label="Source1" />
+            <Edge From="79" To="80" Label="Source1" />
+            <Edge From="80" To="87" Label="Source1" />
+            <Edge From="81" To="82" Label="Source1" />
+            <Edge From="82" To="87" Label="Source2" />
+            <Edge From="83" To="84" Label="Source1" />
+            <Edge From="84" To="87" Label="Source3" />
+            <Edge From="85" To="86" Label="Source1" />
+            <Edge From="86" To="87" Label="Source4" />
+            <Edge From="87" To="88" Label="Source2" />
+            <Edge From="88" To="89" Label="Source1" />
+            <Edge From="90" To="91" Label="Source1" />
+            <Edge From="91" To="92" Label="Source1" />
+            <Edge From="92" To="102" Label="Source1" />
+            <Edge From="93" To="94" Label="Source1" />
+            <Edge From="94" To="95" Label="Source1" />
+            <Edge From="95" To="102" Label="Source2" />
+            <Edge From="96" To="97" Label="Source1" />
+            <Edge From="97" To="98" Label="Source1" />
+            <Edge From="98" To="102" Label="Source3" />
+            <Edge From="99" To="100" Label="Source1" />
+            <Edge From="100" To="101" Label="Source1" />
+            <Edge From="101" To="102" Label="Source4" />
+            <Edge From="102" To="103" Label="Source1" />
+            <Edge From="103" To="104" Label="Source1" />
+          </Edges>
+        </Workflow>
+      </Expression>
+      <Expression xsi:type="rx:BehaviorSubject" TypeArguments="sys:Object">
+        <rx:Name>StartCameras</rx:Name>
+      </Expression>
+      <Expression xsi:type="rx:BehaviorSubject" TypeArguments="sys:Object">
+        <rx:Name>StopCameras</rx:Name>
+      </Expression>
+      <Expression xsi:type="GroupWorkflow">
+        <Name>CamerasViz</Name>
+        <Workflow>
+          <Nodes>
+            <Expression xsi:type="gui:ButtonBuilder">
+              <gui:Name>StartCameras</gui:Name>
+              <gui:Enabled>true</gui:Enabled>
+              <gui:Visible>true</gui:Visible>
+              <gui:Text>StartCameras</gui:Text>
+            </Expression>
+            <Expression xsi:type="MulticastSubject">
+              <Name>StartCameras</Name>
+            </Expression>
+            <Expression xsi:type="VisualizerMapping" />
+            <Expression xsi:type="gui:ButtonBuilder">
+              <gui:Name>StopCameras</gui:Name>
+              <gui:Enabled>true</gui:Enabled>
+              <gui:Visible>true</gui:Visible>
+              <gui:Text>StopCameras</gui:Text>
+            </Expression>
+            <Expression xsi:type="MulticastSubject">
+              <Name>StopCameras</Name>
+            </Expression>
+            <Expression xsi:type="VisualizerMapping" />
+            <Expression xsi:type="gui:TableLayoutPanelBuilder">
+              <gui:Name>CameraButtons</gui:Name>
+              <gui:Enabled>true</gui:Enabled>
+              <gui:Visible>true</gui:Visible>
+              <gui:ColumnCount>2</gui:ColumnCount>
+              <gui:RowCount>1</gui:RowCount>
+              <gui:ColumnStyles />
+              <gui:RowStyles />
+              <gui:CellSpans />
+            </Expression>
+            <Expression xsi:type="VisualizerMapping" />
+            <Expression xsi:type="SubscribeSubject">
+              <Name>SelectedCamera</Name>
+            </Expression>
+            <Expression xsi:type="rx:CreateObservable">
+              <Workflow>
+                <Nodes>
+                  <Expression xsi:type="WorkflowInput">
+                    <Name>Source1</Name>
+                  </Expression>
+                  <Expression xsi:type="Combinator">
+                    <Combinator xsi:type="rx:Take">
+                      <rx:Count>1</rx:Count>
+                    </Combinator>
+                  </Expression>
+                  <Expression xsi:type="rx:AsyncSubject">
+                    <Name>SelectedCamera</Name>
+                  </Expression>
+                  <Expression xsi:type="SubscribeSubject">
+                    <Name>FrameEvents</Name>
+                  </Expression>
+                  <Expression xsi:type="rx:Condition">
+                    <Workflow>
+                      <Nodes>
+                        <Expression xsi:type="WorkflowInput">
+                          <Name>Source1</Name>
+                        </Expression>
+                        <Expression xsi:type="SubscribeSubject">
+                          <Name>SelectedCamera</Name>
+                        </Expression>
+                        <Expression xsi:type="Combinator">
+                          <Combinator xsi:type="rx:WithLatestFrom" />
+                        </Expression>
+                        <Expression xsi:type="MemberSelector">
+                          <Selector>Item1.Key.Item1,Item2.Item1</Selector>
+                        </Expression>
+                        <Expression xsi:type="Equal" />
+                        <Expression xsi:type="WorkflowOutput" />
+                      </Nodes>
+                      <Edges>
+                        <Edge From="0" To="2" Label="Source1" />
+                        <Edge From="1" To="2" Label="Source2" />
+                        <Edge From="2" To="3" Label="Source1" />
+                        <Edge From="3" To="4" Label="Source1" />
+                        <Edge From="4" To="5" Label="Source1" />
+                      </Edges>
+                    </Workflow>
+                  </Expression>
+                  <Expression xsi:type="Combinator">
+                    <Combinator xsi:type="rx:Merge" />
+                  </Expression>
+                  <Expression xsi:type="MemberSelector">
+                    <Selector>Value.Image</Selector>
+                  </Expression>
+                  <Expression xsi:type="WorkflowOutput" />
+                </Nodes>
+                <Edges>
+                  <Edge From="0" To="1" Label="Source1" />
+                  <Edge From="1" To="2" Label="Source1" />
+                  <Edge From="3" To="4" Label="Source1" />
+                  <Edge From="4" To="5" Label="Source1" />
+                  <Edge From="5" To="6" Label="Source1" />
+                  <Edge From="6" To="7" Label="Source1" />
+                </Edges>
+              </Workflow>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:Switch" />
+            </Expression>
+            <Expression xsi:type="VisualizerMapping" />
+            <Expression xsi:type="SubscribeSubject">
+              <Name>FrameEvents</Name>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Key</Selector>
+            </Expression>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>RigConfiguration</Name>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Cameras.Count</Selector>
+            </Expression>
+            <Expression xsi:type="PropertyMapping">
+              <PropertyMappings>
+                <Property Name="Count" />
+              </PropertyMappings>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:Take">
+                <rx:Count>5</rx:Count>
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:ToArray" />
+            </Expression>
+            <Expression xsi:type="gui:ListBoxDataSourceBuilder">
+              <gui:Enabled>true</gui:Enabled>
+              <gui:Visible>true</gui:Visible>
+              <gui:DisplayMember />
+            </Expression>
+            <Expression xsi:type="VisualizerMapping" />
+            <Expression xsi:type="gui:TableLayoutPanelBuilder">
+              <gui:Name>CameraOutput</gui:Name>
+              <gui:Enabled>true</gui:Enabled>
+              <gui:Visible>true</gui:Visible>
+              <gui:ColumnCount>1</gui:ColumnCount>
+              <gui:RowCount>3</gui:RowCount>
+              <gui:ColumnStyles />
+              <gui:RowStyles>
+                <gui:RowStyle>
+                  <gui:SizeType>Percent</gui:SizeType>
+                  <gui:Height>5</gui:Height>
+                </gui:RowStyle>
+                <gui:RowStyle>
+                  <gui:SizeType>Percent</gui:SizeType>
+                  <gui:Height>80</gui:Height>
+                </gui:RowStyle>
+                <gui:RowStyle>
+                  <gui:SizeType>Percent</gui:SizeType>
+                  <gui:Height>15</gui:Height>
+                </gui:RowStyle>
+              </gui:RowStyles>
+              <gui:CellSpans />
+            </Expression>
+            <Expression xsi:type="WorkflowOutput" />
+            <Expression xsi:type="rx:BehaviorSubject">
+              <Name>SelectedCamera</Name>
+            </Expression>
+          </Nodes>
+          <Edges>
+            <Edge From="0" To="1" Label="Source1" />
+            <Edge From="1" To="2" Label="Source1" />
+            <Edge From="2" To="6" Label="Source1" />
+            <Edge From="3" To="4" Label="Source1" />
+            <Edge From="4" To="5" Label="Source1" />
+            <Edge From="5" To="6" Label="Source2" />
+            <Edge From="6" To="7" Label="Source1" />
+            <Edge From="7" To="21" Label="Source1" />
+            <Edge From="8" To="9" Label="Source1" />
+            <Edge From="9" To="10" Label="Source1" />
+            <Edge From="10" To="11" Label="Source1" />
+            <Edge From="11" To="21" Label="Source2" />
+            <Edge From="12" To="13" Label="Source1" />
+            <Edge From="13" To="17" Label="Source1" />
+            <Edge From="14" To="15" Label="Source1" />
+            <Edge From="15" To="16" Label="Source1" />
+            <Edge From="16" To="17" Label="Source2" />
+            <Edge From="17" To="18" Label="Source1" />
+            <Edge From="18" To="19" Label="Source1" />
+            <Edge From="19" To="20" Label="Source1" />
+            <Edge From="19" To="23" Label="Source1" />
+            <Edge From="20" To="21" Label="Source3" />
+            <Edge From="21" To="22" Label="Source1" />
+          </Edges>
+        </Workflow>
+      </Expression>
+      <Expression xsi:type="ExternalizedMapping">
+        <Property Name="Path" DisplayName="Output" Description="The folder the observations of each camera are written to. Empty writes nothing." Category="Replay" />
+      </Expression>
+      <Expression xsi:type="GroupWorkflow">
+        <Name>Observations</Name>
+        <Description>Writes the observations of each camera to a file, and tells the replay how far the pipeline has got: the Harp time of the last frame that every camera has finished. The first value, NaN, tells the replay that the pipeline has connected and it may start.</Description>
+        <Workflow>
+          <Nodes>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>cam1</Name>
+            </Expression>
+            <Expression xsi:type="ExternalizedMapping">
+              <Property Name="Path" />
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="p2:WriteCameraObservations">
+                <p2:Path />
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Seconds</Selector>
+            </Expression>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>cam3</Name>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="p2:WriteCameraObservations">
+                <p2:Path />
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Seconds</Selector>
+            </Expression>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>cam4</Name>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="p2:WriteCameraObservations">
+                <p2:Path />
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Seconds</Selector>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:Zip" />
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Item1</Selector>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="DoubleProperty">
+                <Value>NaN</Value>
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:Take">
+                <rx:Count>1</rx:Count>
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:Merge" />
+            </Expression>
+            <Expression xsi:type="MulticastSubject">
+              <Name>ProcessedSeconds</Name>
+            </Expression>
+          </Nodes>
+          <Edges>
+            <Edge From="0" To="2" Label="Source1" />
+            <Edge From="1" To="2" Label="Source2" />
+            <Edge From="1" To="5" Label="Source2" />
+            <Edge From="1" To="8" Label="Source2" />
+            <Edge From="2" To="3" Label="Source1" />
+            <Edge From="3" To="10" Label="Source1" />
+            <Edge From="4" To="5" Label="Source1" />
+            <Edge From="5" To="6" Label="Source1" />
+            <Edge From="6" To="10" Label="Source2" />
+            <Edge From="7" To="8" Label="Source1" />
+            <Edge From="8" To="9" Label="Source1" />
+            <Edge From="9" To="10" Label="Source3" />
+            <Edge From="10" To="11" Label="Source1" />
+            <Edge From="11" To="14" Label="Source1" />
+            <Edge From="12" To="13" Label="Source1" />
+            <Edge From="13" To="14" Label="Source2" />
+            <Edge From="14" To="15" Label="Source1" />
+          </Edges>
+        </Workflow>
+      </Expression>
+    </Nodes>
+    <Edges>
+      <Edge From="0" To="1" Label="Source1" />
+      <Edge From="1" To="2" Label="Source1" />
+      <Edge From="2" To="3" Label="Source1" />
+      <Edge From="5" To="6" Label="Source1" />
+      <Edge From="7" To="8" Label="Source1" />
+      <Edge From="12" To="13" Label="Source1" />
+    </Edges>
+  </Workflow>
+</WorkflowBuilder>
