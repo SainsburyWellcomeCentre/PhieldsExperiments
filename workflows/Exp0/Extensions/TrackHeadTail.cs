@@ -249,7 +249,15 @@ public class TrackHeadTail
             if (!double.IsNaN(time)) lastTime = time;
 
             var output = new IdentityTrackCollection { Timestamp = tracks.Timestamp, FrameId = tracks.FrameId, Epoch = tracks.Epoch };
-            foreach (var track in tracks) output.Add(track.Copy());
+            foreach (var track in tracks)
+            {
+                // A pose the tracker itself gave is dropped, so that what comes out is this filter's or none.
+                var copy = track.Copy();
+                copy.HeadX = copy.HeadY = copy.TailX = copy.TailY = double.NaN;
+                copy.HeadVelocityX = copy.HeadVelocityY = copy.TailVelocityX = copy.TailVelocityY = double.NaN;
+                copy.Heading = copy.AngularVelocity = copy.BodyLength = copy.Height = copy.HeightUncertainty = double.NaN;
+                output.Add(copy);
+            }
 
             // Filters move on to this step; one far from its track has followed another animal and starts again.
             var present = new HashSet<int>();

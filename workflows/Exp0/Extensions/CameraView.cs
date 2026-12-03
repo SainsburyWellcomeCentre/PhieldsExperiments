@@ -113,6 +113,83 @@ public class CameraView
 }
 
 /// <summary>
+/// The two ends of each contour along its major axis, given to the observation of the same blob, so that the
+/// tracker's filter can hold the body axis and length of each animal.
+/// </summary>
+static class ContourEnds
+{
+    // How far the centroid of a contour may lie from the centre of the observation of the same blob.
+    const double MatchDistance = 30.0;
+
+    /// <summary>
+    /// Returns the observations with the ends of the contour nearest each, or the observations themselves
+    /// when there is nothing to add. The ends are where the contour reaches furthest along its major axis,
+    /// taken on the axis itself, as TrackHeadTail takes them.
+    /// </summary>
+    public static ViewObservationCollection Attach(ViewObservationCollection observations, Contours contours)
+    {
+        if (observations == null || contours == null || observations.Count == 0) return observations;
+        var centres = new List<Point2d>();
+        var ends = new List<BodyEnds>();
+        for (var contour = contours.FirstContour; contour != null; contour = contour.HNext)
+        {
+            var points = contour.ToArray<Point>();
+            if (points.Length < 3) continue;
+            var component = ConnectedComponent.FromContour(contour);
+            if (!(component.Area > 0) || float.IsNaN(component.Centroid.X)) continue;
+            double cx = component.Centroid.X, cy = component.Centroid.Y;
+            double ux = Math.Cos(component.Orientation), uy = Math.Sin(component.Orientation);
+            double min = double.MaxValue, max = double.MinValue;
+            foreach (var p in points)
+            {
+                var s = (p.X - cx) * ux + (p.Y - cy) * uy;
+                min = Math.Min(min, s);
+                max = Math.Max(max, s);
+            }
+            var elongation = component.MinorAxisLength > 0 ? component.MajorAxisLength / component.MinorAxisLength : 0.0;
+            centres.Add(new Point2d(cx, cy));
+            ends.Add(new BodyEnds(cx + max * ux, cy + max * uy, cx + min * ux, cy + min * uy, elongation));
+        }
+        if (centres.Count == 0) return observations;
+
+        var result = new ViewObservationCollection(observations.Camera);
+        result.FrameId = observations.FrameId;
+        result.Timestamp = observations.Timestamp;
+        result.Viewpoint = observations.Viewpoint;
+        var used = new bool[centres.Count];
+        foreach (var observation in observations)
+        {
+            var box = observation.Box;
+            var nearest = -1;
+            var best = MatchDistance;
+            for (int i = 0; i < centres.Count; i++)
+            {
+                if (used[i]) continue;
+                var dx = centres[i].X - PackageFields.X(box);
+                var dy = centres[i].Y - PackageFields.Y(box);
+                var distance = Math.Sqrt(dx * dx + dy * dy);
+                if (distance < best)
+                {
+                    best = distance;
+                    nearest = i;
+                }
+            }
+            if (nearest < 0) result.Add(observation);
+            else
+            {
+                used[nearest] = true;
+                // The ends are kept as offsets from the contour's centroid, moved onto the centre of the box.
+                var e = ends[nearest];
+                var sx = PackageFields.X(box) - centres[nearest].X;
+                var sy = PackageFields.Y(box) - centres[nearest].Y;
+                result.Add(observation.WithEnds(new BodyEnds(e.X1 + sx, e.Y1 + sy, e.X2 + sx, e.Y2 + sy, e.Elongation)));
+            }
+        }
+        return result;
+    }
+}
+
+/// <summary>
 /// Represents an operator that joins a camera's observations and contours on the floor with the camera's
 /// geometry, from the same reference points that project them.
 /// </summary>
@@ -171,7 +248,7 @@ public class CreateCameraView
                     currentFocalLength = FocalLength;
                     currentImageSize = ImageSize;
                 }
-                return new CameraView { Observations = input.Item1, Contours = input.Item2, Homography = homography, Centre = centre };
+                return new CameraView { Observations = ContourEnds.Attach(input.Item1, input.Item2), Contours = input.Item2, Homography = homography, Centre = centre };
             });
         });
     }

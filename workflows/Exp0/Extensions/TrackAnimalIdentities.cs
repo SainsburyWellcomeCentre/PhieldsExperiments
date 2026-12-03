@@ -168,6 +168,21 @@ public class TrackAnimalIdentities
         ClusterDistance = 60.0;
         FrameRate = 50.0;
         HeadingSpeed = 50.0;
+        AccelerationStepNoise = 200.0;
+        InitialAccelerationNoise = 1000.0;
+        ContactAreaFactor = 1.3;
+        BodyEndUpdates = true;
+        HeadingFromMotion = true;
+        InitialHeight = 20.0;
+        MaximumHeight = 80.0;
+        AngularAccelerationNoise = 40.0;
+        LengthNoise = 10.0;
+        AsymmetryNoise = 5.0;
+        HeightNoise = 5.0;
+        EndNoise = 15.0;
+        MinimumElongation = 1.5;
+        HeadingNoise = 0.35;
+        FlipDistance = 40.0;
         ClassNames = string.Empty;
         Identities = string.Empty;
         VoteHalfLife = 1.0;
@@ -248,6 +263,102 @@ public class TrackAnimalIdentities
     [Category("Tracking")]
     [Description("The speed above which the body axis is signed by the velocity to give a heading.")]
     public double HeadingSpeed { get; set; }
+
+    [Category("Filter")]
+    [Description("The motion model of the filter of each track: position and velocity, or position, velocity and acceleration. Takes effect when the workflow starts.")]
+    public MotionModel Motion { get; set; }
+
+    [Category("Filter")]
+    [Description("The standard deviation of the change of acceleration over one step driving the constant-acceleration model, in units per second squared.")]
+    public double AccelerationStepNoise { get; set; }
+
+    [Category("Filter")]
+    [Description("The standard deviation of the acceleration of a track when it starts or restarts, for the constant-acceleration model, in units per second squared.")]
+    public double InitialAccelerationNoise { get; set; }
+
+    [Category("Filter")]
+    [Description("The height above the floor of the point a camera sees as the centre of an animal. Above zero, observations that carry the position of their camera are corrected for the parallax of that height. Zero takes every observation as lying on the floor.")]
+    public double AnimalHeight { get; set; }
+
+    [Category("Tracking")]
+    [Description("The distance within which an observation that no track took is explained by a followed track that has no observation of its own in that camera. An explained observation is not given to a lost track and starts or restarts none. Zero explains nothing.")]
+    public double ExplainedDistance { get; set; }
+
+    [Category("Tracking")]
+    [Description("Whether a lost track may only be restarted on an observation within the distance it could have reached since it was lost. Otherwise, after the revival delay, it is restarted on an observation anywhere.")]
+    public bool ReviveWithinReach { get; set; }
+
+    [Category("Tracking")]
+    [Description("Whether contacts are recognised from the tracks: an observation with two or more followed tracks predicted inside it is a contact of those tracks, and each is corrected with its centre at a noise the size of the observation. Otherwise a contact is an observation of at least the merge factor times the area of one animal.")]
+    public bool ContactsFromTracks { get; set; }
+
+    [Category("Tracking")]
+    [Description("Whether a followed track that no observation fits on a step, and that is in no contact, takes on that same step the nearest observation nobody took, within the maximum distance. Otherwise it is lost for that step and may take the observation on the next.")]
+    public bool RecoverInFrame { get; set; }
+
+    [Category("Tracking")]
+    [Description("Whether a track that takes an observation outside its gate, on the same step or after being lost, moves onto it: the uncertainty of its position is widened by the distance before the correction, so the jump is not taken for motion.")]
+    public bool JumpOnRecovery { get; set; }
+
+    [Category("Tracking")]
+    [Description("The multiple of the reference area an observation needs for tracks to be in contact in it, when contacts are recognised from the tracks.")]
+    public double ContactAreaFactor { get; set; }
+
+    [Category("Pose")]
+    [Description("Whether the tracker's filter also holds the pose of each animal: head, tail, heading, body length and height. The tracks then carry them, and no pose filter is needed after the tracker.")]
+    public bool Pose { get; set; }
+
+    [Category("Pose")]
+    [Description("Whether the two ends of the blob of a camera that sees an animal on its own correct the pose.")]
+    public bool BodyEndUpdates { get; set; }
+
+    [Category("Pose")]
+    [Description("Whether, above HeadingSpeed, the direction of motion tells the head from the tail.")]
+    public bool HeadingFromMotion { get; set; }
+
+    [Category("Pose")]
+    [Description("Whether the height of each animal is estimated from the disagreement of the cameras, when the observations carry the position of their camera. Otherwise every animal is at AnimalHeight.")]
+    public bool EstimateHeight { get; set; }
+
+    [Category("Pose")]
+    [Description("The height of the centroid a new track starts from, when the height is estimated.")]
+    public double InitialHeight { get; set; }
+
+    [Category("Pose")]
+    [Description("The largest height of the centroid.")]
+    public double MaximumHeight { get; set; }
+
+    [Category("Pose")]
+    [Description("The standard deviation of the angular acceleration of the body axis, in radians per second squared.")]
+    public double AngularAccelerationNoise { get; set; }
+
+    [Category("Pose")]
+    [Description("How fast half the body length may drift, in units per square root of a second.")]
+    public double LengthNoise { get; set; }
+
+    [Category("Pose")]
+    [Description("How fast the offset of the two ends ahead of the centroid may drift, in units per square root of a second.")]
+    public double AsymmetryNoise { get; set; }
+
+    [Category("Pose")]
+    [Description("How fast the height of the centroid may drift, in units per square root of a second.")]
+    public double HeightNoise { get; set; }
+
+    [Category("Pose")]
+    [Description("The standard deviation of an end of a blob along its major axis.")]
+    public double EndNoise { get; set; }
+
+    [Category("Pose")]
+    [Description("The ratio of major to minor axis a blob needs for its ends to count.")]
+    public double MinimumElongation { get; set; }
+
+    [Category("Pose")]
+    [Description("The standard deviation of the direction of motion as a measure of the body axis at HeadingSpeed, in radians; it falls as the speed grows.")]
+    public double HeadingNoise { get; set; }
+
+    [Category("Pose")]
+    [Description("The distance an animal must move backwards above HeadingSpeed before its head and tail swap.")]
+    public double FlipDistance { get; set; }
 
     [Category("Identity")]
     [Description("The class names of the identity model in the order of its scores, separated by commas. Empty names identities by their index.")]
@@ -339,6 +450,34 @@ public class TrackAnimalIdentities
         });
     }
 
+    // The pose the tracker's filter holds, in the form the tracks have carried it since TrackHeadTail: the
+    // heading turns the other way round from the axis of the tracking frame, as in phields_exp_social_0.
+    static void WritePose(IdentityTrack item, AnimalTrack track)
+    {
+        var height = PackageFields.BodyHeight(track);
+        if (!double.IsNaN(height))
+        {
+            item.Height = height;
+            item.HeightUncertainty = PackageFields.BodyHeightUncertainty(track);
+        }
+        var axis = PackageFields.BodyAxis(track);
+        if (double.IsNaN(axis)) return;
+        var turn = PackageFields.TurnRate(track);
+        item.HeadX = PackageFields.HeadX(track);
+        item.HeadY = PackageFields.HeadY(track);
+        item.TailX = PackageFields.TailX(track);
+        item.TailY = PackageFields.TailY(track);
+        // Each end moves with the centroid and turns about it.
+        item.HeadVelocityX = item.VelocityX - turn * (item.HeadY - item.Y);
+        item.HeadVelocityY = item.VelocityY + turn * (item.HeadX - item.X);
+        item.TailVelocityX = item.VelocityX - turn * (item.TailY - item.Y);
+        item.TailVelocityY = item.VelocityY + turn * (item.TailX - item.X);
+        var heading = Math.IEEERemainder(-axis, 2 * Math.PI);
+        item.Heading = heading <= -Math.PI ? heading + 2 * Math.PI : heading;
+        item.AngularVelocity = -turn;
+        item.BodyLength = PackageFields.BodyLength(track);
+    }
+
     internal MultiViewConfiguration CreateConfiguration(int animalCount)
     {
         var configuration = new MultiViewConfiguration();
@@ -359,6 +498,30 @@ public class TrackAnimalIdentities
         configuration.ClusterDistance = ClusterDistance;
         configuration.FrameRate = FrameRate;
         configuration.HeadingSpeed = HeadingSpeed;
+        configuration.Motion = Motion;
+        configuration.AccelerationStepNoise = AccelerationStepNoise;
+        configuration.InitialAccelerationNoise = InitialAccelerationNoise;
+        configuration.AnimalHeight = AnimalHeight;
+        configuration.ExplainedDistance = ExplainedDistance;
+        configuration.ReviveWithinReach = ReviveWithinReach;
+        configuration.ContactsFromTracks = ContactsFromTracks;
+        configuration.RecoverInFrame = RecoverInFrame;
+        configuration.JumpOnRecovery = JumpOnRecovery;
+        configuration.ContactAreaFactor = ContactAreaFactor;
+        configuration.Pose = Pose;
+        configuration.BodyEndUpdates = BodyEndUpdates;
+        configuration.HeadingFromMotion = HeadingFromMotion;
+        configuration.EstimateHeight = EstimateHeight;
+        configuration.InitialHeight = InitialHeight;
+        configuration.MaximumHeight = MaximumHeight;
+        configuration.AngularAccelerationNoise = AngularAccelerationNoise;
+        configuration.LengthNoise = LengthNoise;
+        configuration.AsymmetryNoise = AsymmetryNoise;
+        configuration.HeightNoise = HeightNoise;
+        configuration.EndNoise = EndNoise;
+        configuration.MinimumElongation = MinimumElongation;
+        configuration.HeadingNoise = HeadingNoise;
+        configuration.FlipDistance = FlipDistance;
         return configuration;
     }
 
@@ -682,6 +845,7 @@ public class TrackAnimalIdentities
                     Votes = entry.Count,
                     LostSeconds = PackageFields.LostSeconds(track)
                 };
+                WritePose(item, track);
                 if (entry.Identity >= 0) holders[entry.Identity] = item;
                 else unassigned.Add(item);
             }
